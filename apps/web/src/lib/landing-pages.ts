@@ -2,7 +2,7 @@
 // /mac-file-converter. Each has a route file under routes/_site; this list feeds their head
 // tags, /llms.txt and the footer. Their sitemap dates live in `sitemapPages` in site.ts.
 
-import { SITE_NAME, SITE_ORIGIN, routes, seo } from "./site";
+import { SITE_NAME, SITE_ORIGIN, prices, routes, seo } from "./site";
 
 export type LandingPage = {
   path: string;
@@ -109,7 +109,7 @@ function landingPageHead(page: LandingPage) {
         url: `${SITE_ORIGIN}/`,
         applicationCategory: "UtilitiesApplication",
         operatingSystem: page.operatingSystem,
-        offers: { "@type": "Offer", price: "39", priceCurrency: "USD" },
+        offers: { "@type": "Offer", price: String(prices.desktop), priceCurrency: "USD" },
         publisher: { "@id": `${SITE_ORIGIN}/#organization` },
       },
       {

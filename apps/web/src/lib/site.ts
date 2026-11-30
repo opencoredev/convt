@@ -75,6 +75,24 @@ export const BUY_DESKTOP_URL = "/checkout/desktop";
 /** Checkout for Desktop + Cloud ($69 once); signs in first, since the cloud year is the account's. */
 export const BUY_BUNDLE_URL = "/checkout/bundle";
 
+/**
+ * Prices in US dollars as the landing page's pricing section shows them
+ * (components/landing/pricing.tsx). JSON-LD and /llms.txt read these, so they never disagree.
+ */
+export const prices = { desktop: 39, desktopCloud: 69, apiPerConversion: 0.01 } as const;
+
+/** The two one-time products as schema.org offers, for the homepage, which shows both prices. */
+export const softwareOffers = [
+  { name: "Desktop", price: prices.desktop },
+  { name: "Desktop + Cloud", price: prices.desktopCloud },
+].map(({ name, price }) => ({
+  "@type": "Offer",
+  name,
+  price: String(price),
+  priceCurrency: "USD",
+  url: `${SITE_ORIGIN}${routes.pricing}`,
+}));
+
 /** A calendar day, `YYYY-MM-DD`, as the sitemap's `lastmod` expects. */
 type IsoDate = `${number}-${number}-${number}`;
 
@@ -91,7 +109,7 @@ type IsoDate = `${number}-${number}-${number}`;
  * descriptions) also advances when a guide's listing copy changes.
  */
 export const sitemapPages = [
-  { path: "/", lastmod: "2026-10-30" },
+  { path: "/", lastmod: "2026-11-30" },
   { path: routes.formats, lastmod: "2026-10-30", listsGuides: "headings" },
   { path: routes.changelog, lastmod: "2026-10-26" },
   { path: routes.contact, lastmod: "2026-10-30" },
