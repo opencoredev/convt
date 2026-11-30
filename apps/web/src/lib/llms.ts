@@ -7,7 +7,7 @@ import {
   handbrakeAlternative,
   macFileConverter,
 } from "#/lib/landing-pages";
-import { GITHUB_URL, RAYCAST_URL, SITE_ORIGIN, routes } from "#/lib/site";
+import { GITHUB_URL, RAYCAST_URL, SITE_ORIGIN, prices, routes } from "#/lib/site";
 
 // /llms.txt (llmstxt.org): a plain summary of convt and its public pages for AI agents and
 // answer engines. Keep every line true for the current release; the docs Worker publishes
@@ -25,7 +25,11 @@ export const llmsTxt = `# convt
 - The \`convt\` command-line tool ships in the same install: \`convt clip.mov --to mp4\`, \`convt photos/ --to webp -r\`, \`convt lease.pdf --to png --pages 1-3\`.
 - ${formats.formats.length} formats, converted with FFmpeg, PDFium, LibreOffice, libheif and native image libraries. Word, Excel and PowerPoint need LibreOffice: a one-time document pack download on Windows, or a LibreOffice install on macOS and Linux.
 - Install on macOS with Homebrew: \`brew tap opencoredev/convt https://github.com/opencoredev/convt\` then \`brew install --cask opencoredev/convt/convt\`.
-- convt is paid, once. There is no free tier. There is no subscription either: Desktop is $39 once with lifetime updates, and Desktop + Cloud is $69 once, a Desktop license plus a year of cloud conversions that does not renew. The source code is AGPL-3.0.
+- convt is paid, once. There is no free tier. Neither license is a subscription. The source code is AGPL-3.0.
+- Desktop: $${prices.desktop}, paid once. The app and the \`convt\` command on macOS, Windows and Linux (the right-click menu on macOS and Linux), with every future desktop update.
+- Desktop + Cloud: $${prices.desktopCloud}, paid once. A Desktop license plus one year of cloud conversions (50 GB of input a month). It does not renew; buy it again for another year.
+- Cloud API: $${prices.apiPerConversion} per successful conversion.
+- Trials: the \`convt\` command works fully for 7 days from your first conversion. The desktop app can start a 7-day trial of convt Pro from your account; that trial needs a card and becomes a paid Pro subscription unless you cancel before it ends (see the terms). Pro is not sold on the pricing page.
 - Cloud conversions are separate and paid: the cloud API, and the app's Cloud option with Desktop + Cloud, upload the file to convt's servers. The \`convt\` command never uploads a file, and the app uploads one only when you pick Cloud for a job.
 
 ## Pages
@@ -58,7 +62,7 @@ ${guides.map((guide) => page(guide.heading, guidePath(guide.slug), guide.summary
 
 ## API docs
 
-- [convt file conversion API](${SITE_ORIGIN}/api): convert images, video, audio, documents and PDFs with one HTTP request, $0.01 per successful conversion.
+- [convt file conversion API](${SITE_ORIGIN}/api): convert images, video, audio, documents and PDFs with one HTTP request, $${prices.apiPerConversion} per successful conversion.
 - [convt API docs](${SITE_ORIGIN}/docs): quick start, guides and the API reference.
 - [API docs for agents](${SITE_ORIGIN}/docs/llms.txt): the docs' own llms.txt.
 

@@ -8,7 +8,14 @@ import {
   guidesPublishedLastmod,
   sitemapEntries,
 } from "#/lib/sitemap";
-import { SITE_ORIGIN, guidesIndexLastmod, routes, sitemapPages } from "#/lib/site";
+import {
+  SITE_ORIGIN,
+  guidesIndexLastmod,
+  prices,
+  routes,
+  sitemapPages,
+  softwareOffers,
+} from "#/lib/site";
 
 describe("sitemap pages", () => {
   test("every lastmod is a real past calendar day", () => {
@@ -139,5 +146,28 @@ describe("llms.txt", () => {
     expect(llmsTxt).toContain("There is no free tier.");
     expect(llmsTxt).toContain("Explorer menu is not in the installer yet");
     expect(llmsTxt).not.toMatch(/\bfree\b(?! tier)/i);
+  });
+
+  test("states every price from the shared constants and which trial renews", () => {
+    const intro = llmsTxt.slice(0, llmsTxt.indexOf("\n## "));
+    expect(intro).toContain(`- Desktop: $${prices.desktop}, paid once.`);
+    expect(intro).toContain(`- Desktop + Cloud: $${prices.desktopCloud}, paid once.`);
+    expect(intro).toContain(`- Cloud API: $${prices.apiPerConversion} per successful conversion`);
+    expect(intro).toContain("becomes a paid Pro subscription unless you cancel");
+    expect(llmsTxt).not.toContain("There is no subscription");
+    expect(llmsTxt).toContain("the right-click menu on macOS and Linux");
+  });
+});
+
+describe("homepage SoftwareApplication offers", () => {
+  test("list both one-time products at the shared prices", () => {
+    expect(softwareOffers.map((o) => [o.name, o.price])).toEqual([
+      ["Desktop", "39"],
+      ["Desktop + Cloud", "69"],
+    ]);
+    for (const offer of softwareOffers) {
+      expect(offer.priceCurrency).toBe("USD");
+      expect(offer.url).toBe(`${SITE_ORIGIN}/#pricing`);
+    }
   });
 });

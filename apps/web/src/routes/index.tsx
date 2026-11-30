@@ -8,7 +8,7 @@ import { getSession } from "#/server/session";
 
 import { LandingPage } from "#/components/landing/landing-page";
 import { accountFromSession } from "#/lib/account";
-import { SITE_NAME, SITE_ORIGIN, seo } from "#/lib/site";
+import { SITE_NAME, SITE_ORIGIN, seo, softwareOffers } from "#/lib/site";
 
 const title = "convt: convert any file with a right-click";
 const description =
@@ -27,7 +27,7 @@ const structuredData = {
       operatingSystem: "macOS, Windows, Linux",
       license: "https://www.gnu.org/licenses/agpl-3.0.html",
       image: `${SITE_ORIGIN}/og.png`,
-      offers: { "@type": "Offer", price: "39", priceCurrency: "USD" },
+      offers: softwareOffers,
       publisher: { "@id": `${SITE_ORIGIN}/#organization` },
     },
     {
