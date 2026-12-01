@@ -334,12 +334,16 @@ function HandbrakeAlternative() {
                   until the user excluded the extension in the scan settings.
                 </li>
                 <li>
-                  <strong className="font-semibold">You batch a lot of files.</strong> HandBrake
-                  scans many files into a list, then each one has to be{" "}
+                  <strong className="font-semibold">
+                    You want a folder converted without building a queue.
+                  </strong>{" "}
+                  HandBrake can batch, but it opens a folder as one source with a title per video,
+                  and you then have to{" "}
                   <TextLink href="https://handbrake.fr/docs/en/latest/advanced/queue.html">
-                    added to the queue
+                    add the titles to the queue
                   </TextLink>
-                  , a step users miss: dropping several files{" "}
+                  , all at once from the File menu on Mac or the Queue menu on Windows. That extra
+                  step trips people up: dropping several files{" "}
                   <TextLink href="https://github.com/HandBrake/HandBrake/discussions/7463">
                     encoded only the first
                   </TextLink>{" "}
@@ -391,9 +395,14 @@ function HandbrakeAlternative() {
                 </li>
                 <li>
                   You choose which audio and subtitle tracks to keep, with audio passthrough for
-                  AC-3, DTS, TrueHD, FLAC and more (which subtitles survive depends on the
-                  container: MP4 can&apos;t hold Blu-ray picture subtitles). convt 0.5.0 picks at
-                  most one audio track and has no track controls.
+                  AC-3, DTS, TrueHD, FLAC and more. Which subtitles survive depends on the
+                  container:{" "}
+                  <TextLink href="https://handbrake.fr/docs/en/latest/advanced/subtitles.html">
+                    MP4 can&apos;t carry Blu-ray PGS subtitles
+                  </TextLink>{" "}
+                  as a track you switch on and off, though HandBrake can burn one into the picture;
+                  with MKV, HandBrake can keep several selected PGS tracks as switchable subtitles.
+                  convt 0.5.0 picks at most one audio track and has no track controls.
                 </li>
                 <li>
                   Filters (deinterlace, denoise, crop), device presets, chapters, and hardware
