@@ -243,6 +243,12 @@ export function ImageConverter({ upsell }: { upsell: ReactNode }) {
   };
 
   const lossy = imageTargetInfo[target].lossy;
+  // While a quality change waits out its delay, the finished file no longer matches the
+  // slider, so show it as converting and hide its Download link.
+  const shown: State =
+    quality !== encodeQuality && state.kind === "done"
+      ? { kind: "working", file: state.file }
+      : state;
 
   return (
     <div className="flex flex-col gap-5 rounded-2xl bg-panel p-5 shadow-[inset_0_0_0_1px_var(--line)] md:p-6">
@@ -328,9 +334,9 @@ export function ImageConverter({ upsell }: { upsell: ReactNode }) {
       </div>
 
       <p role="status" className="sr-only">
-        {statusText(state)}
+        {statusText(shown)}
       </p>
-      <Outcome state={state} upsell={upsell} />
+      <Outcome state={shown} upsell={upsell} />
     </div>
   );
 }
