@@ -117,12 +117,17 @@ export function svgIntrinsicSize(text: string): Size | null {
  * 1024px so icons stay sharp, and never past 4096px. 512x512 when it declares nothing.
  */
 export function svgRasterSize(intrinsic: Size | null): Size {
-  const base = intrinsic ?? { width: 512, height: 512 };
+  // Snap to a millionth of a pixel so float error (1023.9999999 for 1024) can't change the
+  // doubling cutoff or which way a half pixel rounds.
+  const snap = (n: number) => Math.round(n * 1e6) / 1e6;
+  const base = intrinsic
+    ? { width: snap(intrinsic.width), height: snap(intrinsic.height) }
+    : { width: 512, height: 512 };
   const longest = Math.max(base.width, base.height);
   const scale = Math.min(longest < 1024 ? 2 : 1, 4096 / longest);
   return {
-    width: Math.max(1, Math.round(base.width * scale)),
-    height: Math.max(1, Math.round(base.height * scale)),
+    width: Math.max(1, Math.round(snap(base.width * scale))),
+    height: Math.max(1, Math.round(snap(base.height * scale))),
   };
 }
 

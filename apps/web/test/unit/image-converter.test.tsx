@@ -133,6 +133,14 @@ test("SVG sizes read exponent lengths and namespaced roots like plain ones", () 
     width: 14,
     height: 31,
   });
+  expect(svgRasterSize(svgIntrinsicSize('<svg width="716.8" viewBox="0 0 63 90">'))).toEqual({
+    width: 717,
+    height: 1024,
+  });
+  expect(svgRasterSize(svgIntrinsicSize('<svg width="1.14" viewBox="0 0 6 25">'))).toEqual({
+    width: 2,
+    height: 10,
+  });
   expect(svgIntrinsicSize('<svg width="+1e308" viewBox="0 0 10 10">')).toEqual({
     width: 1e308,
     height: 1e308,
