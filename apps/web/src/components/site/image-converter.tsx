@@ -32,6 +32,8 @@ type State =
       bytes: number;
       size: Size;
       target: ImageTarget;
+      /** The quality this file was encoded at. */
+      quality: number;
     }
   | { kind: "error"; file: File | null; message: string };
 
@@ -212,6 +214,7 @@ export function ImageConverter({ upsell }: { upsell: ReactNode }) {
           bytes: result.blob.size,
           size: result.size,
           target,
+          quality: encodeQuality,
         });
       },
       () => {
@@ -236,12 +239,12 @@ export function ImageConverter({ upsell }: { upsell: ReactNode }) {
   };
 
   const lossy = imageTargetInfo[target].lossy;
-  // While a quality change waits out its delay, the finished file no longer matches the
-  // slider, so show it as converting and hide its Download link.
+  // A finished file that no longer matches the chosen format or quality is stale: show it as
+  // converting and hide its Download link until the new file is ready.
+  const stale =
+    state.kind === "done" && (state.target !== target || (lossy && state.quality !== quality));
   const shown: State =
-    quality !== encodeQuality && state.kind === "done"
-      ? { kind: "working", file: state.file }
-      : state;
+    stale && state.kind === "done" ? { kind: "working", file: state.file } : state;
 
   return (
     <div className="flex flex-col gap-5 rounded-2xl bg-panel p-5 shadow-[inset_0_0_0_1px_var(--line)] md:p-6">

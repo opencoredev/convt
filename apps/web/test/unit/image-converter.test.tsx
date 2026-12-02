@@ -123,7 +123,12 @@ test("the tool page is in the sitemap, llms.txt, the footer and the WebP and SVG
 });
 
 test("SVG sizes read exponent lengths and namespaced roots like plain ones", () => {
-  expect(svgIntrinsicSize('<svg width="3e2" height="1e2">')).toEqual({ width: 300, height: 100 });
+  expect(svgIntrinsicSize('<svg width="3e2" height="+1e2">')).toEqual({ width: 300, height: 100 });
+  expect(svgIntrinsicSize('<svg width="1e309" height="10" viewBox="0 0 20 10">')).toEqual({
+    width: 20,
+    height: 10,
+  });
+  expect(svgIntrinsicSize('<é:svg width="40" height="20">')).toEqual({ width: 40, height: 20 });
   expect(
     svgIntrinsicSize('<ns0:svg xmlns:ns0="http://www.w3.org/2000/svg" width="300" height="100">'),
   ).toEqual({ width: 300, height: 100 });

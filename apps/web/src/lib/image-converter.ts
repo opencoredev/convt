@@ -52,7 +52,7 @@ export function isSvgFile({ type, name }: { type: string; name: string }): boole
 /** The width and height an `<svg>` tag declares, in CSS pixels, or null when it gives none. */
 export function svgIntrinsicSize(text: string): Size | null {
   // Comments can mention <svg> before the real root tag, so drop them first.
-  const tag = /<(?:[\w.-]+:)?svg\b[^>]*>/i.exec(text.replace(/<!--[\s\S]*?-->/g, ""))?.[0];
+  const tag = /<(?:[^\s<>:/!?]+:)?svg\b[^>]*>/i.exec(text.replace(/<!--[\s\S]*?-->/g, ""))?.[0];
   if (!tag) return null;
   const attr = (name: string) =>
     new RegExp(`\\s${name}\\s*=\\s*(["'])(.*?)\\1`, "i").exec(tag)?.[2]?.trim() ?? null;
@@ -69,11 +69,11 @@ export function svgIntrinsicSize(text: string): Size | null {
   };
   const length = (value: string | null): number | null => {
     if (value === null) return null;
-    const match = /^([0-9]*\.?[0-9]+(?:e[+-]?[0-9]+)?)\s*([a-z]*)$/i.exec(value);
+    const match = /^\+?([0-9]*\.?[0-9]+(?:e[+-]?[0-9]+)?)\s*([a-z]*)$/i.exec(value);
     const scale = units[(match?.[2] ?? "").toLowerCase()];
     if (!match?.[1] || scale === undefined) return null;
     const n = Number(match[1]) * scale;
-    return n > 0 ? n : null;
+    return Number.isFinite(n) && n > 0 ? n : null;
   };
   const viewBox = attr("viewBox")
     ?.split(/[\s,]+/)
