@@ -245,7 +245,7 @@ export function ImageConverter({ upsell }: { upsell: ReactNode }) {
     state.kind === "done" &&
     (state.file !== file || state.target !== target || (lossy && state.quality !== quality));
   const shown: State =
-    stale && state.kind === "done" ? { kind: "working", file: state.file } : state;
+    stale && state.kind === "done" ? { kind: "working", file: file ?? state.file } : state;
 
   return (
     <div className="flex flex-col gap-5 rounded-2xl bg-panel p-5 shadow-[inset_0_0_0_1px_var(--line)] md:p-6">

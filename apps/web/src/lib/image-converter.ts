@@ -92,15 +92,24 @@ export function svgIntrinsicSize(text: string): Size | null {
   const width = length(attr("width"));
   const height = length(attr("height"));
   if (width !== null && height !== null) return { width, height };
-  // One declared side and the viewBox's aspect ratio give the other; a result that overflows
-  // falls back to the viewBox.
-  const inferred =
-    box && width !== null
-      ? { width, height: width * (box.height / box.width) }
-      : box && height !== null
-        ? { width: height * (box.width / box.height), height }
-        : null;
-  return inferred && isUsableSize(inferred) ? inferred : box;
+  // One declared side and the viewBox's aspect ratio give the other. Multiply first, as a
+  // browser would; if that overflows, divide first; if both fail, use the viewBox.
+  if (box && (width !== null || height !== null)) {
+    const candidates: Size[] =
+      width !== null
+        ? [
+            { width, height: (width * box.height) / box.width },
+            { width, height: width * (box.height / box.width) },
+          ]
+        : height !== null
+          ? [
+              { width: (height * box.width) / box.height, height },
+              { width: height * (box.width / box.height), height },
+            ]
+          : [];
+    return candidates.find(isUsableSize) ?? box;
+  }
+  return box;
 }
 
 /**
