@@ -1,0 +1,105 @@
+// Pure helpers for the /tools/image-converter page: output formats, file names, sizes and the
+// SVG raster size. The page decodes and encodes in the visitor's browser with <canvas>; nothing
+// here touches the network. The SVG sizing follows apps/extension/src/shared/sniff.ts, which
+// does the same job for the browser extension.
+
+export const imageTargets = ["png", "jpg", "webp"] as const;
+export type ImageTarget = (typeof imageTargets)[number];
+
+export const imageTargetInfo = {
+  png: { label: "PNG", mime: "image/png", lossy: false },
+  jpg: { label: "JPG", mime: "image/jpeg", lossy: true },
+  webp: { label: "WebP", mime: "image/webp", lossy: true },
+} as const satisfies Record<ImageTarget, { label: string; mime: string; lossy: boolean }>;
+
+/** What the file picker offers. The browser still decides what it can open. */
+export const imageInputAccept =
+  "image/png,image/jpeg,image/webp,image/avif,image/gif,image/bmp,image/svg+xml,.png,.jpg,.jpeg,.webp,.avif,.gif,.bmp,.svg";
+
+/** Chrome refuses canvases past 16384px a side or about 268 megapixels; Safari is stricter. */
+const MAX_SIDE = 16384;
+const MAX_AREA = 268_435_456;
+
+export type Size = { width: number; height: number };
+
+export function fitsCanvas({ width, height }: Size): boolean {
+  return width > 0 && height > 0 && width <= MAX_SIDE && height <= MAX_SIDE
+    ? width * height <= MAX_AREA
+    : false;
+}
+
+/** `holiday.photo.webp` to `holiday.photo.png`; a name with no extension gets one added. */
+export function outputName({ name, target }: { name: string; target: ImageTarget }): string {
+  const dot = name.lastIndexOf(".");
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  return `${stem || "image"}.${target}`;
+}
+
+/** 1536 to "1.5 KB", 2_400_000 to "2.3 MB". */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB`;
+  const mb = kb / 1024;
+  return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
+}
+
+/** True when the file's type or name says SVG; SVG needs a size before <canvas> can draw it. */
+export function isSvgFile({ type, name }: { type: string; name: string }): boolean {
+  return type === "image/svg+xml" || /\.svg$/i.test(name);
+}
+
+/** The width and height an `<svg>` tag declares, in CSS pixels, or null when it gives none. */
+export function svgIntrinsicSize(text: string): Size | null {
+  const tag = /<svg\b[^>]*>/i.exec(text)?.[0];
+  if (!tag) return null;
+  const attr = (name: string) =>
+    new RegExp(`\\s${name}\\s*=\\s*(["'])(.*?)\\1`, "i").exec(tag)?.[2]?.trim() ?? null;
+  // CSS pixels per absolute unit; em, ex and % depend on context, so they fall back to the
+  // viewBox.
+  const units: Record<string, number> = {
+    "": 1,
+    px: 1,
+    in: 96,
+    cm: 96 / 2.54,
+    mm: 96 / 25.4,
+    pt: 96 / 72,
+    pc: 16,
+  };
+  const length = (value: string | null): number | null => {
+    if (value === null) return null;
+    const match = /^([0-9]*\.?[0-9]+)\s*([a-z]*)$/i.exec(value);
+    const scale = units[(match?.[2] ?? "").toLowerCase()];
+    if (!match?.[1] || scale === undefined) return null;
+    const n = Number(match[1]) * scale;
+    return n > 0 ? n : null;
+  };
+  const viewBox = attr("viewBox")
+    ?.split(/[\s,]+/)
+    .map(Number)
+    .filter((n) => Number.isFinite(n));
+  const box =
+    viewBox && viewBox.length === 4 && (viewBox[2] ?? 0) > 0 && (viewBox[3] ?? 0) > 0
+      ? { width: viewBox[2] ?? 0, height: viewBox[3] ?? 0 }
+      : null;
+  const width = length(attr("width"));
+  const height = length(attr("height"));
+  if (width !== null && height !== null) return { width, height };
+  if (box && width !== null) return { width, height: (width * box.height) / box.width };
+  if (box && height !== null) return { width: (height * box.width) / box.height, height };
+  return box;
+}
+
+/**
+ * The pixel size to draw an SVG at: its declared size, doubled when the longest side is under
+ * 1024px so icons stay sharp, and never past 4096px. 512x512 when it declares nothing.
+ */
+export function svgRasterSize(intrinsic: Size | null): Size {
+  const base = intrinsic ?? { width: 512, height: 512 };
+  const longest = Math.max(base.width, base.height);
+  const scale = Math.min(longest < 1024 ? 2 : 1, 4096 / longest);
+  return {
+    width: Math.max(1, Math.round(base.width * scale)),
+    height: Math.max(1, Math.round(base.height * scale)),
+  };
+}

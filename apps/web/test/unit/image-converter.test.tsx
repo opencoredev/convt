@@ -1,0 +1,106 @@
+import { expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { footerColumns } from "#/components/site/links";
+import {
+  fitsCanvas,
+  formatBytes,
+  isSvgFile,
+  outputName,
+  svgIntrinsicSize,
+  svgRasterSize,
+} from "#/lib/image-converter";
+import { imageConverterFaq, imageConverterTool, imageConverterToolHead } from "#/lib/landing-pages";
+import { llmsTxt } from "#/lib/llms";
+import { sitemapEntries } from "#/lib/sitemap";
+import { SITE_ORIGIN } from "#/lib/site";
+import { Route as SvgRoute } from "../../src/routes/_site/guides/svg-to-png-mac";
+import { Route as WebpRoute } from "../../src/routes/_site/guides/webp-to-png-jpg";
+import { Route } from "../../src/routes/_site/tools/image-converter";
+
+const url = `${SITE_ORIGIN}/tools/image-converter`;
+
+function render(route: typeof Route | typeof SvgRoute | typeof WebpRoute): string {
+  const Page = route.options.component;
+  if (!Page) throw new Error("route has no component");
+  return renderToStaticMarkup(<Page />);
+}
+
+test("output names swap the extension and keep dots inside the name", () => {
+  expect(outputName({ name: "holiday.photo.webp", target: "png" })).toBe("holiday.photo.png");
+  expect(outputName({ name: "scan", target: "jpg" })).toBe("scan.jpg");
+  expect(outputName({ name: ".webp", target: "webp" })).toBe(".webp.webp");
+});
+
+test("sizes read like a file manager's", () => {
+  expect(formatBytes(900)).toBe("900 B");
+  expect(formatBytes(1536)).toBe("1.5 KB");
+  expect(formatBytes(2_400_000)).toBe("2.3 MB");
+});
+
+test("SVGs are drawn at their declared size, doubled when small, capped at 4096px", () => {
+  expect(isSvgFile({ type: "", name: "logo.SVG" })).toBe(true);
+  expect(isSvgFile({ type: "image/png", name: "logo.png" })).toBe(false);
+  expect(svgIntrinsicSize('<svg width="24" height="12">')).toEqual({ width: 24, height: 12 });
+  expect(svgIntrinsicSize('<svg viewBox="0 0 300 150">')).toEqual({ width: 300, height: 150 });
+  expect(svgIntrinsicSize('<svg width="1in" viewBox="0 0 2 1">')).toEqual({
+    width: 96,
+    height: 48,
+  });
+  expect(svgIntrinsicSize("<svg>")).toBeNull();
+  expect(svgRasterSize({ width: 24, height: 12 })).toEqual({ width: 48, height: 24 });
+  expect(svgRasterSize({ width: 8000, height: 4000 })).toEqual({ width: 4096, height: 2048 });
+  expect(svgRasterSize(null)).toEqual({ width: 1024, height: 1024 });
+});
+
+test("canvas limits reject empty and oversized images", () => {
+  expect(fitsCanvas({ width: 4000, height: 3000 })).toBe(true);
+  expect(fitsCanvas({ width: 0, height: 10 })).toBe(false);
+  expect(fitsCanvas({ width: 20000, height: 10 })).toBe(false);
+});
+
+test("the tool page's head has its canonical URL and WebPage, web app, FAQ and breadcrumb JSON-LD", () => {
+  const head = imageConverterToolHead();
+  expect(head.links).toContainEqual({ rel: "canonical", href: url });
+  const script = head.scripts.find((s) => s.type === "application/ld+json");
+  if (!script) throw new Error("no JSON-LD");
+  const graph = (
+    JSON.parse(script.children) as {
+      "@graph": { "@type": string; mainEntity?: unknown; offers?: { price: string } }[];
+    }
+  )["@graph"];
+  const types = graph.map((node) => node["@type"]);
+  for (const type of ["WebPage", "WebApplication", "FAQPage", "BreadcrumbList", "Organization"]) {
+    expect(types).toContain(type);
+  }
+  expect(graph.find((node) => node["@type"] === "WebApplication")?.offers?.price).toBe("0");
+  const faq = graph.find((node) => node["@type"] === "FAQPage")?.mainEntity;
+  expect(Array.isArray(faq) ? faq.length : 0).toBe(imageConverterFaq.length);
+});
+
+test("the tool page renders the converter, every FAQ answer and tagged download links", () => {
+  const html = render(Route);
+  expect(html).toContain("Drop an image here, or click to choose one");
+  expect(html).toContain('type="file"');
+  for (const item of imageConverterFaq) {
+    expect(html).toContain(item.q);
+  }
+  const downloads = [...html.matchAll(/href="(\/download[^"]*)"/g)].map((m) => m[1]);
+  expect(downloads.length).toBeGreaterThan(0);
+  for (const href of downloads) {
+    expect(href).toBe(
+      "/download?utm_source=convt_guides&amp;utm_medium=organic&amp;utm_campaign=image-converter",
+    );
+  }
+  expect(html).toContain("convt Photos --to webp -r -o webp");
+});
+
+test("the tool page is in the sitemap, llms.txt, the footer and the WebP and SVG guides", () => {
+  const entry = sitemapEntries.find((e) => e.path === imageConverterTool.path);
+  expect(entry?.lastmod).toBe("2026-12-02");
+  expect(llmsTxt).toContain(`(${url})`);
+  const hrefs = footerColumns.flatMap((column) => column.links.map((link) => link.href));
+  expect(hrefs).toContain(imageConverterTool.path);
+  expect(render(WebpRoute)).toContain(`href="${imageConverterTool.path}"`);
+  expect(render(SvgRoute)).toContain(`href="${imageConverterTool.path}"`);
+});

@@ -208,3 +208,99 @@ export const cloudconvertAlternativeTools = [
 /** Head tags for /cloudconvert-alternative. */
 export const cloudconvertAlternativeHead = () =>
   comparisonPageHead(cloudconvertAlternative, cloudconvertAlternativeTools);
+
+/** The free in-browser image converter at /tools/image-converter. */
+export const imageConverterTool = {
+  path: routes.imageConverter,
+  title: "Private image converter, no upload: PNG, JPG, WebP · convt",
+  heading: "Convert images privately, in your browser",
+  footerLabel: "Free image converter",
+  description:
+    "Convert PNG, JPG, WebP, AVIF, GIF, BMP or SVG to PNG, JPG or WebP in your browser. The file is never uploaded and there's no sign-in. Free, one image at a time.",
+  summary:
+    "A browser tool, separate from the paid app, that turns one PNG, JPG, WebP, AVIF, GIF, BMP or SVG image into PNG, JPG or WebP inside the tab with no upload and no sign-in; its limits; and how to convert folders with convt.",
+  campaign: "image-converter",
+  operatingSystem: "Any (runs in a web browser)",
+} as const satisfies LandingPage;
+
+export const imageConverterToolDownloadUrl = landingDownloadUrl(imageConverterTool);
+
+/** The questions /tools/image-converter answers, shown on the page and as FAQPage JSON-LD. */
+export const imageConverterFaq = [
+  {
+    q: "Is this image converter free?",
+    a: `Yes. It runs in your browser, with no account and no limit on how many images you convert one by one. convt, the desktop app for folders, HEIC photos and video, costs $${prices.desktop} once.`,
+  },
+  {
+    q: "Are my images uploaded?",
+    a: "No. The conversion runs in your browser tab, and the page sends no request with your file. It keeps working if you go offline after the page loads.",
+  },
+  {
+    q: "Which formats can it convert?",
+    a: "It opens PNG, JPG, WebP, AVIF, GIF, BMP and SVG images, as long as your browser can display them, and saves PNG, JPG or WebP.",
+  },
+  {
+    q: "Does it keep EXIF data like the date and location?",
+    a: "No. The new file has no date, camera or GPS metadata, which also means a location stored in a photo isn't passed on.",
+  },
+] as const satisfies readonly { q: string; a: string }[];
+
+/** Head tags for /tools/image-converter: SEO and Open Graph, plus WebPage, web app, FAQ and breadcrumb JSON-LD. */
+export function imageConverterToolHead() {
+  const page = imageConverterTool;
+  const url = `${SITE_ORIGIN}${page.path}`;
+  const tags = seo({ title: page.title, description: page.description, path: page.path });
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${url}#webpage`,
+        url,
+        name: page.title,
+        description: page.description,
+        inLanguage: "en",
+        isPartOf: { "@id": `${SITE_ORIGIN}/#website` },
+        mainEntity: { "@id": `${url}#app` },
+      },
+      {
+        "@type": "WebApplication",
+        "@id": `${url}#app`,
+        name: "convt image converter",
+        url,
+        applicationCategory: "MultimediaApplication",
+        operatingSystem: page.operatingSystem,
+        browserRequirements: "Requires JavaScript and HTML5 canvas.",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        publisher: { "@id": `${SITE_ORIGIN}/#organization` },
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${url}#faq`,
+        mainEntity: imageConverterFaq.map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: SITE_NAME, item: `${SITE_ORIGIN}/` },
+          { "@type": "ListItem", position: 2, name: page.heading, item: url },
+        ],
+      },
+      {
+        "@type": "Organization",
+        "@id": `${SITE_ORIGIN}/#organization`,
+        name: SITE_NAME,
+        url: `${SITE_ORIGIN}/`,
+        logo: `${SITE_ORIGIN}/apple-touch-icon.png`,
+      },
+    ],
+  };
+  return {
+    ...tags,
+    scripts: [{ type: "application/ld+json", children: JSON.stringify(structuredData) }],
+  };
+}

@@ -77,7 +77,10 @@ function SvgToPngMac() {
           <strong className="font-semibold">Built in:</strong>{" "}
           <Code>qlmanage -t -s 1000 -o . logo.svg</Code> in Terminal.{" "}
           <strong className="font-semibold">At a set size, or a whole folder:</strong>{" "}
-          <Code>convt icons --to png -r -o png --dpi 192</Code>.
+          <Code>convt icons --to png -r -o png --dpi 192</Code>.{" "}
+          <strong className="font-semibold">One SVG, no Terminal:</strong> the{" "}
+          <TextLink href={routes.imageConverter}>browser image converter</TextLink> makes a PNG
+          without uploading the file.
         </p>
       </div>
 

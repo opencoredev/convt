@@ -52,6 +52,7 @@ import { Route as SiteGuidesMp4FlacWavToMp3MacRouteImport } from './routes/_site
 import { Route as SiteGuidesPdfToPngMacWindowsRouteImport } from './routes/_site/guides/pdf-to-png-mac-windows'
 import { Route as SiteGuidesSvgToPngMacRouteImport } from './routes/_site/guides/svg-to-png-mac'
 import { Route as SiteGuidesWebpToPngJpgRouteImport } from './routes/_site/guides/webp-to-png-jpg'
+import { Route as SiteToolsImageConverterRouteImport } from './routes/_site/tools/image-converter'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDeviceCloudRouteImport } from './routes/api/device/cloud'
 import { Route as ApiDeviceLicenseRouteImport } from './routes/api/device/license'
@@ -282,6 +283,11 @@ const SiteGuidesWebpToPngJpgRoute = SiteGuidesWebpToPngJpgRouteImport.update({
   path: '/guides/webp-to-png-jpg',
   getParentRoute: () => SiteRoute,
 } as any)
+const SiteToolsImageConverterRoute = SiteToolsImageConverterRouteImport.update({
+  id: '/tools/image-converter',
+  path: '/tools/image-converter',
+  getParentRoute: () => SiteRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -375,6 +381,7 @@ export interface FileRoutesByFullPath {
   '/guides/pdf-to-png-mac-windows': typeof SiteGuidesPdfToPngMacWindowsRoute
   '/guides/svg-to-png-mac': typeof SiteGuidesSvgToPngMacRoute
   '/guides/webp-to-png-jpg': typeof SiteGuidesWebpToPngJpgRoute
+  '/tools/image-converter': typeof SiteToolsImageConverterRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/device/cloud': typeof ApiDeviceCloudRoute
   '/api/device/license': typeof ApiDeviceLicenseRoute
@@ -427,6 +434,7 @@ export interface FileRoutesByTo {
   '/guides/pdf-to-png-mac-windows': typeof SiteGuidesPdfToPngMacWindowsRoute
   '/guides/svg-to-png-mac': typeof SiteGuidesSvgToPngMacRoute
   '/guides/webp-to-png-jpg': typeof SiteGuidesWebpToPngJpgRoute
+  '/tools/image-converter': typeof SiteToolsImageConverterRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/device/cloud': typeof ApiDeviceCloudRoute
   '/api/device/license': typeof ApiDeviceLicenseRoute
@@ -483,6 +491,7 @@ export interface FileRoutesById {
   '/_site/guides/pdf-to-png-mac-windows': typeof SiteGuidesPdfToPngMacWindowsRoute
   '/_site/guides/svg-to-png-mac': typeof SiteGuidesSvgToPngMacRoute
   '/_site/guides/webp-to-png-jpg': typeof SiteGuidesWebpToPngJpgRoute
+  '/_site/tools/image-converter': typeof SiteToolsImageConverterRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/device/cloud': typeof ApiDeviceCloudRoute
   '/api/device/license': typeof ApiDeviceLicenseRoute
@@ -537,6 +546,7 @@ export interface FileRouteTypes {
     | '/guides/pdf-to-png-mac-windows'
     | '/guides/svg-to-png-mac'
     | '/guides/webp-to-png-jpg'
+    | '/tools/image-converter'
     | '/api/auth/$'
     | '/api/device/cloud'
     | '/api/device/license'
@@ -589,6 +599,7 @@ export interface FileRouteTypes {
     | '/guides/pdf-to-png-mac-windows'
     | '/guides/svg-to-png-mac'
     | '/guides/webp-to-png-jpg'
+    | '/tools/image-converter'
     | '/api/auth/$'
     | '/api/device/cloud'
     | '/api/device/license'
@@ -644,6 +655,7 @@ export interface FileRouteTypes {
     | '/_site/guides/pdf-to-png-mac-windows'
     | '/_site/guides/svg-to-png-mac'
     | '/_site/guides/webp-to-png-jpg'
+    | '/_site/tools/image-converter'
     | '/api/auth/$'
     | '/api/device/cloud'
     | '/api/device/license'
@@ -983,6 +995,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteGuidesWebpToPngJpgRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/tools/image-converter': {
+      id: '/_site/tools/image-converter'
+      path: '/tools/image-converter'
+      fullPath: '/tools/image-converter'
+      preLoaderRoute: typeof SiteToolsImageConverterRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -1122,6 +1141,7 @@ interface SiteRouteChildren {
   SiteGuidesPdfToPngMacWindowsRoute: typeof SiteGuidesPdfToPngMacWindowsRoute
   SiteGuidesSvgToPngMacRoute: typeof SiteGuidesSvgToPngMacRoute
   SiteGuidesWebpToPngJpgRoute: typeof SiteGuidesWebpToPngJpgRoute
+  SiteToolsImageConverterRoute: typeof SiteToolsImageConverterRoute
   SiteGuidesIndexRoute: typeof SiteGuidesIndexRoute
 }
 
@@ -1145,6 +1165,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteGuidesPdfToPngMacWindowsRoute: SiteGuidesPdfToPngMacWindowsRoute,
   SiteGuidesSvgToPngMacRoute: SiteGuidesSvgToPngMacRoute,
   SiteGuidesWebpToPngJpgRoute: SiteGuidesWebpToPngJpgRoute,
+  SiteToolsImageConverterRoute: SiteToolsImageConverterRoute,
   SiteGuidesIndexRoute: SiteGuidesIndexRoute,
 }
 

@@ -75,7 +75,7 @@ export const guides = [
       "Preview and Paint for one image, then whole folders with the convt CLI. Covers transparency, JPG backgrounds and animated WebP.",
     category: "images",
     published: "2026-10-30",
-    updated: "2026-11-23",
+    updated: "2026-12-02",
   },
   {
     slug: "pdf-to-png-mac-windows",
@@ -114,7 +114,7 @@ export const guides = [
       "The built-in qlmanage thumbnail command, then convt for size (--dpi, --max-size), transparent or solid backgrounds and folders with subfolders. Notes the font and size limits.",
     category: "images",
     published: "2026-11-03",
-    updated: "2026-11-23",
+    updated: "2026-12-02",
   },
   {
     slug: "mkv-to-mp4-mac",

@@ -72,7 +72,10 @@ function WebpToPngJpg() {
           <strong className="font-semibold">Mac:</strong> open the WebP in Preview, choose File ›
           Export, set Format to PNG or JPEG and click Save.{" "}
           <strong className="font-semibold">Windows:</strong> open it in Paint, choose File › Save
-          as and pick PNG picture or JPEG picture.
+          as and pick PNG picture or JPEG picture.{" "}
+          <strong className="font-semibold">In a browser:</strong> the{" "}
+          <TextLink href={routes.imageConverter}>free image converter</TextLink> saves one WebP as
+          PNG or JPG without uploading it.
         </p>
       </div>
 
