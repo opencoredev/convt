@@ -3,6 +3,7 @@ import {
   cloudconvertAlternative,
   commandLineConverter,
   handbrakeAlternative,
+  imageConverterTool,
   macFileConverter,
 } from "#/lib/landing-pages";
 import { GITHUB_URL, routes } from "#/lib/site";
@@ -17,6 +18,7 @@ export const footerColumns = [
       { label: macFileConverter.footerLabel, href: macFileConverter.path },
       { label: handbrakeAlternative.footerLabel, href: handbrakeAlternative.path },
       { label: cloudconvertAlternative.footerLabel, href: cloudconvertAlternative.path },
+      { label: imageConverterTool.footerLabel, href: imageConverterTool.path },
       { label: "Pricing", href: routes.pricing },
       { label: "Changelog", href: routes.changelog },
     ],

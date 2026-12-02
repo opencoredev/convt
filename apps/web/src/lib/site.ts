@@ -57,6 +57,8 @@ export const routes = {
   commandLineConverter: "/command-line-file-converter",
   handbrakeAlternative: "/handbrake-alternative",
   cloudconvertAlternative: "/cloudconvert-alternative",
+  /** The free in-browser image converter. */
+  imageConverter: "/tools/image-converter",
   pricing: "/#pricing",
   changelog: "/changelog",
   apiDocs: "/docs/api",
@@ -118,6 +120,7 @@ export const sitemapPages = [
   { path: routes.commandLineConverter, lastmod: "2026-11-27", listsGuides: "cards" },
   { path: routes.handbrakeAlternative, lastmod: "2026-12-01" },
   { path: routes.cloudconvertAlternative, lastmod: "2026-11-27" },
+  { path: routes.imageConverter, lastmod: "2026-12-02" },
   { path: routes.api, lastmod: "2026-11-23" },
   { path: routes.privacy, lastmod: "2026-10-27" },
   { path: routes.terms, lastmod: "2026-10-30" },
