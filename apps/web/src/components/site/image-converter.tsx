@@ -2,12 +2,14 @@ import { useEffect, useId, useState, type DragEvent, type ReactNode } from "reac
 
 import { cx, focusRing } from "#/components/app/ui";
 import {
+  backgroundFor,
   fitsCanvas,
   formatBytes,
   imageInputAccept,
   imageTargetInfo,
   imageTargets,
   isSvgFile,
+  judgeEncode,
   outputName,
   svgIntrinsicSize,
   svgRasterSize,
@@ -131,8 +133,9 @@ async function convert({
     if (!context) return { kind: "failed", message: "This browser has no canvas to draw on." };
     const info = imageTargetInfo[target];
     // JPG has no transparency; paint white underneath so transparent areas don't turn black.
-    if (target === "jpg") {
-      context.fillStyle = "#ffffff";
+    const background = backgroundFor(target);
+    if (background) {
+      context.fillStyle = background;
       context.fillRect(0, 0, size.width, size.height);
     }
     context.imageSmoothingQuality = "high";
@@ -142,19 +145,9 @@ async function convert({
       mime: info.mime,
       quality: info.lossy ? quality : undefined,
     });
-    if (!blob) {
-      return {
-        kind: "failed",
-        message: "The browser couldn't save this image. It may be too large for this browser.",
-      };
-    }
-    // Browsers that can't encode a type quietly hand back a PNG instead.
-    if (blob.type !== info.mime) {
-      return {
-        kind: "failed",
-        message: `This browser can't save ${info.label} files. Pick another format.`,
-      };
-    }
+    const outcome = judgeEncode({ blob, target });
+    if (outcome.kind !== "ok") return { kind: "failed", message: outcome.message };
+    if (!blob) return { kind: "failed", message: "The conversion failed." };
     return { kind: "ok", blob, size };
   } finally {
     release();

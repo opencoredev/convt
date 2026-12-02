@@ -52,7 +52,7 @@ export function isSvgFile({ type, name }: { type: string; name: string }): boole
 /** The width and height an `<svg>` tag declares, in CSS pixels, or null when it gives none. */
 export function svgIntrinsicSize(text: string): Size | null {
   // Comments can mention <svg> before the real root tag, so drop them first.
-  const tag = /<svg\b[^>]*>/i.exec(text.replace(/<!--[\s\S]*?-->/g, ""))?.[0];
+  const tag = /<(?:[\w.-]+:)?svg\b[^>]*>/i.exec(text.replace(/<!--[\s\S]*?-->/g, ""))?.[0];
   if (!tag) return null;
   const attr = (name: string) =>
     new RegExp(`\\s${name}\\s*=\\s*(["'])(.*?)\\1`, "i").exec(tag)?.[2]?.trim() ?? null;
@@ -69,7 +69,7 @@ export function svgIntrinsicSize(text: string): Size | null {
   };
   const length = (value: string | null): number | null => {
     if (value === null) return null;
-    const match = /^([0-9]*\.?[0-9]+)\s*([a-z]*)$/i.exec(value);
+    const match = /^([0-9]*\.?[0-9]+(?:e[+-]?[0-9]+)?)\s*([a-z]*)$/i.exec(value);
     const scale = units[(match?.[2] ?? "").toLowerCase()];
     if (!match?.[1] || scale === undefined) return null;
     const n = Number(match[1]) * scale;
@@ -103,4 +103,42 @@ export function svgRasterSize(intrinsic: Size | null): Size {
     width: Math.max(1, Math.round(base.width * scale)),
     height: Math.max(1, Math.round(base.height * scale)),
   };
+}
+
+/** What a canvas encode produced, judged against the format that was asked for. */
+export type EncodeOutcome =
+  | { kind: "ok" }
+  | { kind: "encode-failed"; message: string }
+  | { kind: "unsupported"; message: string };
+
+/**
+ * canvas.toBlob hands back null when encoding fails (often an image too large for the browser)
+ * and quietly returns a PNG for a type it can't encode, so check both.
+ */
+export function judgeEncode({
+  blob,
+  target,
+}: {
+  blob: { type: string } | null;
+  target: ImageTarget;
+}): EncodeOutcome {
+  const info = imageTargetInfo[target];
+  if (!blob) {
+    return {
+      kind: "encode-failed",
+      message: "The browser couldn't save this image. It may be too large for this browser.",
+    };
+  }
+  if (blob.type !== info.mime) {
+    return {
+      kind: "unsupported",
+      message: `This browser can't save ${info.label} files. Pick another format.`,
+    };
+  }
+  return { kind: "ok" };
+}
+
+/** The color painted under the image first: white for JPG, which has no transparency. */
+export function backgroundFor(target: ImageTarget): string | null {
+  return target === "jpg" ? "#ffffff" : null;
 }

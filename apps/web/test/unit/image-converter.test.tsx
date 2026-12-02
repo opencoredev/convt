@@ -3,9 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { footerColumns } from "#/components/site/links";
 import {
+  backgroundFor,
   fitsCanvas,
   formatBytes,
   isSvgFile,
+  judgeEncode,
   outputName,
   svgIntrinsicSize,
   svgRasterSize,
@@ -118,4 +120,24 @@ test("the tool page is in the sitemap, llms.txt, the footer and the WebP and SVG
   expect(hrefs).toContain(imageConverterTool.path);
   expect(render(WebpRoute)).toContain(`href="${imageConverterTool.path}"`);
   expect(render(SvgRoute)).toContain(`href="${imageConverterTool.path}"`);
+});
+
+test("SVG sizes read exponent lengths and namespaced roots like plain ones", () => {
+  expect(svgIntrinsicSize('<svg width="3e2" height="1e2">')).toEqual({ width: 300, height: 100 });
+  expect(
+    svgIntrinsicSize('<ns0:svg xmlns:ns0="http://www.w3.org/2000/svg" width="300" height="100">'),
+  ).toEqual({ width: 300, height: 100 });
+  expect(svgIntrinsicSize('<svg width="2em" viewBox="0 0 30 10">')).toEqual({
+    width: 30,
+    height: 10,
+  });
+});
+
+test("encodes are judged: null is a failed encode, a PNG for WebP is unsupported", () => {
+  expect(judgeEncode({ blob: null, target: "webp" }).kind).toBe("encode-failed");
+  expect(judgeEncode({ blob: { type: "image/png" }, target: "webp" }).kind).toBe("unsupported");
+  expect(judgeEncode({ blob: { type: "image/jpeg" }, target: "jpg" }).kind).toBe("ok");
+  expect(backgroundFor("jpg")).toBe("#ffffff");
+  expect(backgroundFor("png")).toBeNull();
+  expect(backgroundFor("webp")).toBeNull();
 });
