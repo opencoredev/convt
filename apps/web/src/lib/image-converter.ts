@@ -49,10 +49,16 @@ export function isSvgFile({ type, name }: { type: string; name: string }): boole
   return type === "image/svg+xml" || /\.svg$/i.test(name);
 }
 
+function isUsableSize({ width, height }: Size): boolean {
+  return Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0;
+}
+
 /** The width and height an `<svg>` tag declares, in CSS pixels, or null when it gives none. */
 export function svgIntrinsicSize(text: string): Size | null {
   // Comments can mention <svg> before the real root tag, so drop them first.
-  const tag = /<(?:[^\s<>:/!?]+:)?svg\b[^>]*>/i.exec(text.replace(/<!--[\s\S]*?-->/g, ""))?.[0];
+  const tag = /<(?:[^ \t\r\n<>:/!?]+:)?svg\b[^>]*>/i.exec(
+    text.replace(/<!--[\s\S]*?-->/g, ""),
+  )?.[0];
   if (!tag) return null;
   const attr = (name: string) =>
     new RegExp(`\\s${name}\\s*=\\s*(["'])(.*?)\\1`, "i").exec(tag)?.[2]?.trim() ?? null;
@@ -86,9 +92,15 @@ export function svgIntrinsicSize(text: string): Size | null {
   const width = length(attr("width"));
   const height = length(attr("height"));
   if (width !== null && height !== null) return { width, height };
-  if (box && width !== null) return { width, height: (width * box.height) / box.width };
-  if (box && height !== null) return { width: (height * box.width) / box.height, height };
-  return box;
+  // One declared side and the viewBox's aspect ratio give the other; a result that overflows
+  // falls back to the viewBox.
+  const inferred =
+    box && width !== null
+      ? { width, height: width * (box.height / box.width) }
+      : box && height !== null
+        ? { width: height * (box.width / box.height), height }
+        : null;
+  return inferred && isUsableSize(inferred) ? inferred : box;
 }
 
 /**

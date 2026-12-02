@@ -242,7 +242,8 @@ export function ImageConverter({ upsell }: { upsell: ReactNode }) {
   // A finished file that no longer matches the chosen format or quality is stale: show it as
   // converting and hide its Download link until the new file is ready.
   const stale =
-    state.kind === "done" && (state.target !== target || (lossy && state.quality !== quality));
+    state.kind === "done" &&
+    (state.file !== file || state.target !== target || (lossy && state.quality !== quality));
   const shown: State =
     stale && state.kind === "done" ? { kind: "working", file: state.file } : state;
 
