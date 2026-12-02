@@ -93,16 +93,22 @@ function encode({
   return new Promise((resolve) => canvas.toBlob(resolve, mime, quality));
 }
 
-type Converted = { kind: "ok"; blob: Blob; size: Size } | { kind: "failed"; message: string };
+type Converted =
+  | { kind: "ok"; blob: Blob; size: Size }
+  | { kind: "failed"; message: string }
+  | { kind: "superseded" };
 
 async function convert({
   file,
   target,
   quality,
+  isCurrent,
 }: {
   file: File;
   target: ImageTarget;
   quality: number;
+  /** False once a newer file, format or quality replaced this job; it stops before drawing. */
+  isCurrent: () => boolean;
 }): Promise<Converted> {
   const decoded = await decode(file);
   if (!decoded) {
@@ -114,6 +120,7 @@ async function convert({
   }
   const { image, size, release } = decoded;
   try {
+    if (!isCurrent()) return { kind: "superseded" };
     if (!fitsCanvas(size)) {
       return { kind: "failed", message: "That image is too large for a browser canvas." };
     }
@@ -135,8 +142,14 @@ async function convert({
       mime: info.mime,
       quality: info.lossy ? quality : undefined,
     });
+    if (!blob) {
+      return {
+        kind: "failed",
+        message: "The browser couldn't save this image. It may be too large for this browser.",
+      };
+    }
     // Browsers that can't encode a type quietly hand back a PNG instead.
-    if (!blob || blob.type !== info.mime) {
+    if (blob.type !== info.mime) {
       return {
         kind: "failed",
         message: `This browser can't save ${info.label} files. Pick another format.`,
@@ -148,31 +161,51 @@ async function convert({
   }
 }
 
-const targetButton = (active: boolean) =>
-  cx(
-    "rounded-md px-3 py-1.5 text-sm/4.5 font-medium",
-    active ? "bg-ink text-page" : "text-ink-2 hover:text-ink",
-    focusRing,
-  );
+/** Quality slider moves settle for this long before the image is encoded again. */
+const QUALITY_DELAY_MS = 250;
+
+function statusText(state: State): string {
+  switch (state.kind) {
+    case "empty":
+      return "";
+    case "working":
+      return `Converting ${state.file.name}.`;
+    case "error":
+      return state.message;
+    case "done":
+      return `Converted. ${state.name} is ready to download.`;
+    default: {
+      const _exhaustive: never = state;
+      return _exhaustive;
+    }
+  }
+}
 
 /** Drop or pick one image, choose PNG, JPG or WebP, and download the result. */
 export function ImageConverter({ upsell }: { upsell: ReactNode }) {
   const inputId = useId();
   const qualityId = useId();
+  const formatName = useId();
   const [file, setFile] = useState<File | null>(null);
   const [target, setTarget] = useState<ImageTarget>("png");
   const [quality, setQuality] = useState(0.9);
+  const [encodeQuality, setEncodeQuality] = useState(0.9);
   const [state, setState] = useState<State>({ kind: "empty" });
   const [dragging, setDragging] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setEncodeQuality(quality), QUALITY_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [quality]);
 
   useEffect(() => {
     if (!file) return;
     let current = true;
     let url: string | null = null;
     setState({ kind: "working", file });
-    convert({ file, target, quality }).then(
+    convert({ file, target, quality: encodeQuality, isCurrent: () => current }).then(
       (result) => {
-        if (!current) return;
+        if (!current || result.kind === "superseded") return;
         if (result.kind === "failed") {
           setState({ kind: "error", file, message: result.message });
           return;
@@ -196,7 +229,7 @@ export function ImageConverter({ upsell }: { upsell: ReactNode }) {
       current = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [file, target, quality]);
+  }, [file, target, encodeQuality]);
 
   const pick = (files: FileList | null) => {
     const next = files?.[0];
@@ -222,7 +255,7 @@ export function ImageConverter({ upsell }: { upsell: ReactNode }) {
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cx(
-          "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-10 text-center",
+          "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-10 text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-green",
           dragging ? "border-green bg-raised" : "border-line hover:border-ink-2",
         )}
       >
@@ -239,34 +272,39 @@ export function ImageConverter({ upsell }: { upsell: ReactNode }) {
           type="file"
           accept={imageInputAccept}
           className="sr-only"
-          onChange={(event) => pick(event.currentTarget.files)}
+          onChange={(event) => {
+            pick(event.currentTarget.files);
+            // Clear it so choosing the same file again still fires `change`.
+            event.currentTarget.value = "";
+          }}
         />
       </label>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div className="flex items-center gap-3">
-          <span className="text-sm/4.5 text-ink-2" id={`${inputId}-to`}>
-            Save as
-          </span>
-          <div
-            role="radiogroup"
-            aria-labelledby={`${inputId}-to`}
-            className="flex gap-1 rounded-lg p-1 shadow-[inset_0_0_0_1px_var(--line)]"
-          >
+        <fieldset className="flex items-center gap-3">
+          <legend className="float-left mr-3 text-sm/4.5 text-ink-2">Save as</legend>
+          <div className="flex gap-1 rounded-lg p-1 shadow-[inset_0_0_0_1px_var(--line)]">
             {imageTargets.map((option) => (
-              <button
-                key={option}
-                type="button"
-                role="radio"
-                aria-checked={target === option}
-                className={targetButton(target === option)}
-                onClick={() => setTarget(option)}
-              >
-                {imageTargetInfo[option].label}
-              </button>
+              <label key={option} className="relative">
+                <input
+                  type="radio"
+                  name={formatName}
+                  value={option}
+                  checked={target === option}
+                  onChange={() => setTarget(option)}
+                  className="peer sr-only"
+                />
+                <span
+                  className={cx(
+                    "block cursor-pointer rounded-md px-3 py-1.5 text-sm/4.5 font-medium text-ink-2 peer-checked:bg-ink peer-checked:text-page hover:text-ink peer-checked:hover:text-page peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-green",
+                  )}
+                >
+                  {imageTargetInfo[option].label}
+                </span>
+              </label>
             ))}
           </div>
-        </div>
+        </fieldset>
         {lossy && (
           <div className="flex items-center gap-3">
             <label htmlFor={qualityId} className="text-sm/4.5 text-ink-2">
@@ -280,7 +318,7 @@ export function ImageConverter({ upsell }: { upsell: ReactNode }) {
               step={0.05}
               value={quality}
               onChange={(event) => setQuality(Number(event.currentTarget.value))}
-              className="w-32 accent-[var(--green)]"
+              className={cx("w-32 accent-[var(--green)]", focusRing)}
             />
             <span className="w-10 font-mono text-[13px]/5 tabular-nums">
               {Math.round(quality * 100)}
@@ -289,6 +327,9 @@ export function ImageConverter({ upsell }: { upsell: ReactNode }) {
         )}
       </div>
 
+      <p role="status" className="sr-only">
+        {statusText(state)}
+      </p>
       <Outcome state={state} upsell={upsell} />
     </div>
   );
@@ -303,20 +344,14 @@ function Outcome({ state, upsell }: { state: State; upsell: ReactNode }) {
         </p>
       );
     case "working":
-      return (
-        <p className="text-[14px]/[22px] text-ink-2" aria-live="polite">
-          Converting {state.file.name}…
-        </p>
-      );
+      return <p className="text-[14px]/[22px] text-ink-2">Converting {state.file.name}…</p>;
     case "error":
       return (
-        <p className="text-[14px]/[22px] text-[#b42318] dark:text-[#f97066]" role="alert">
-          {state.message}
-        </p>
+        <p className="text-[14px]/[22px] text-[#b42318] dark:text-[#f97066]">{state.message}</p>
       );
     case "done":
       return (
-        <div className="flex flex-col gap-5" aria-live="polite">
+        <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <img
               src={state.url}

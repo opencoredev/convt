@@ -48,6 +48,11 @@ test("SVGs are drawn at their declared size, doubled when small, capped at 4096p
     height: 48,
   });
   expect(svgIntrinsicSize("<svg>")).toBeNull();
+  expect(
+    svgIntrinsicSize(
+      '<!-- Exported <svg> artwork --><svg width="10" height="20" viewBox="0 0 10 20">',
+    ),
+  ).toEqual({ width: 10, height: 20 });
   expect(svgRasterSize({ width: 24, height: 12 })).toEqual({ width: 48, height: 24 });
   expect(svgRasterSize({ width: 8000, height: 4000 })).toEqual({ width: 4096, height: 2048 });
   expect(svgRasterSize(null)).toEqual({ width: 1024, height: 1024 });
@@ -64,26 +69,36 @@ test("the tool page's head has its canonical URL and WebPage, web app, FAQ and b
   expect(head.links).toContainEqual({ rel: "canonical", href: url });
   const script = head.scripts.find((s) => s.type === "application/ld+json");
   if (!script) throw new Error("no JSON-LD");
-  const graph = (
-    JSON.parse(script.children) as {
-      "@graph": { "@type": string; mainEntity?: unknown; offers?: { price: string } }[];
-    }
-  )["@graph"];
-  const types = graph.map((node) => node["@type"]);
-  for (const type of ["WebPage", "WebApplication", "FAQPage", "BreadcrumbList", "Organization"]) {
-    expect(types).toContain(type);
-  }
-  expect(graph.find((node) => node["@type"] === "WebApplication")?.offers?.price).toBe("0");
-  const faq = graph.find((node) => node["@type"] === "FAQPage")?.mainEntity;
-  expect(Array.isArray(faq) ? faq.length : 0).toBe(imageConverterFaq.length);
+  const data: unknown = JSON.parse(script.children);
+  expect(data).toMatchObject({
+    "@graph": expect.arrayContaining([
+      expect.objectContaining({ "@type": "WebPage", url }),
+      expect.objectContaining({
+        "@type": "WebApplication",
+        offers: expect.objectContaining({ price: "0" }),
+      }),
+      expect.objectContaining({ "@type": "BreadcrumbList" }),
+      expect.objectContaining({ "@type": "Organization" }),
+      expect.objectContaining({
+        "@type": "FAQPage",
+        mainEntity: imageConverterFaq.map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      }),
+    ]),
+  });
 });
 
 test("the tool page renders the converter, every FAQ answer and tagged download links", () => {
   const html = render(Route);
   expect(html).toContain("Drop an image here, or click to choose one");
   expect(html).toContain('type="file"');
+  const text = html.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
   for (const item of imageConverterFaq) {
-    expect(html).toContain(item.q);
+    expect(text).toContain(item.q);
+    expect(text).toContain(item.a);
   }
   const downloads = [...html.matchAll(/href="(\/download[^"]*)"/g)].map((m) => m[1]);
   expect(downloads.length).toBeGreaterThan(0);

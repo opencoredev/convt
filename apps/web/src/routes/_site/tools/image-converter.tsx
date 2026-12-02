@@ -82,14 +82,14 @@ function ImageConverterPage() {
             <Prose>
               <p>
                 The page reads the file you pick with your browser's own image decoder, draws it on
-                a canvas and saves the canvas as a new file. All of that runs in this tab, and the
-                page sends no request while it converts.
+                a canvas and saves the canvas as a new file. All of that runs in this tab.
+                Converting needs no network connection, and the image never leaves your browser.
               </p>
               <p>You can check it yourself:</p>
               <ul className="flex list-disc flex-col gap-2 pl-5">
                 <li>
                   Open your browser's developer tools, go to the Network tab and convert an image.
-                  No request carries the file.
+                  Your image isn't in any request.
                 </li>
                 <li>
                   Or load this page, turn off Wi-Fi, and convert. It still works, because nothing

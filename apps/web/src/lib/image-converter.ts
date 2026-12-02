@@ -14,7 +14,7 @@ export const imageTargetInfo = {
 
 /** What the file picker offers. The browser still decides what it can open. */
 export const imageInputAccept =
-  "image/png,image/jpeg,image/webp,image/avif,image/gif,image/bmp,image/svg+xml,.png,.jpg,.jpeg,.webp,.avif,.gif,.bmp,.svg";
+  "image/png,image/jpeg,image/webp,image/avif,image/gif,image/bmp,image/svg+xml,image/heic,image/heif,.png,.jpg,.jpeg,.webp,.avif,.gif,.bmp,.svg,.heic,.heif";
 
 /** Chrome refuses canvases past 16384px a side or about 268 megapixels; Safari is stricter. */
 const MAX_SIDE = 16384;
@@ -51,7 +51,8 @@ export function isSvgFile({ type, name }: { type: string; name: string }): boole
 
 /** The width and height an `<svg>` tag declares, in CSS pixels, or null when it gives none. */
 export function svgIntrinsicSize(text: string): Size | null {
-  const tag = /<svg\b[^>]*>/i.exec(text)?.[0];
+  // Comments can mention <svg> before the real root tag, so drop them first.
+  const tag = /<svg\b[^>]*>/i.exec(text.replace(/<!--[\s\S]*?-->/g, ""))?.[0];
   if (!tag) return null;
   const attr = (name: string) =>
     new RegExp(`\\s${name}\\s*=\\s*(["'])(.*?)\\1`, "i").exec(tag)?.[2]?.trim() ?? null;
