@@ -57,6 +57,12 @@ test("the Mac page is in the sitemap, llms.txt, the footer and every guide", () 
 
 test("the Mac page's FAQ JSON-LD repeats the questions and answers the page shows", () => {
   const html = render(Route);
+  const unescape = (text: string) =>
+    text.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+  const shown = [...html.matchAll(/<dt[^>]*>([^<]*)<\/dt><dd[^>]*>([^<]*)<\/dd>/g)].map((m) => ({
+    q: unescape(m[1]),
+    a: unescape(m[2]),
+  }));
   const data = JSON.parse(macFileConverterHead().scripts[0].children) as {
     "@graph": {
       "@type": string;
@@ -64,12 +70,10 @@ test("the Mac page's FAQ JSON-LD repeats the questions and answers the page show
     }[];
   };
   const faq = data["@graph"].find((node) => node["@type"] === "FAQPage");
-  expect(faq?.mainEntity?.map((q) => q.name)).toEqual(macFileConverterFaq.map((item) => item.q));
-  for (const item of macFileConverterFaq) {
-    const escaped = item.a.replaceAll("'", "&#x27;");
-    expect(html).toContain(escaped);
-    expect(faq?.mainEntity?.find((q) => q.name === item.q)?.acceptedAnswer.text).toBe(item.a);
-  }
+  const structured = (faq?.mainEntity ?? []).map((q) => ({ q: q.name, a: q.acceptedAnswer.text }));
+  const shownFaq = shown.filter((pair) => pair.q.endsWith("?"));
+  expect(structured.length).toBe(macFileConverterFaq.length);
+  expect(shownFaq).toEqual(structured);
 });
 
 test("the Mac page states the trial terms and never says there's no subscription", () => {

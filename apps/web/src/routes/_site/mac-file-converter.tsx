@@ -128,8 +128,8 @@ function MacFileConverter() {
         <div className="flex flex-col gap-4 text-[17px]/[27px] text-pretty text-ink-2">
           <p>
             convt is a file converter for Mac: it converts video, audio, images, PDFs and Office
-            documents from Finder's right-click menu or Terminal, whole folders included. Local
-            conversions never leave your computer.
+            documents from Finder's right-click menu or in Terminal, where it converts whole folders
+            at once. Local conversions never leave your computer.
           </p>
           <p>
             Right-click a file in Finder, pick a format, and the new file appears next to the

@@ -27,7 +27,7 @@ export const macFileConverter = {
   heading: "A file converter for your Mac",
   footerLabel: "Mac file converter",
   description:
-    "A file converter for Mac: video, audio, images, PDFs and Office files from Finder's right-click menu or Terminal, folders included. Built-in Mac tools first.",
+    "A file converter for Mac: video, audio, images, PDFs and Office files from Finder's right-click menu, and whole folders at once in Terminal. Built-in Mac tools first.",
   summary:
     "What Finder, Preview, QuickTime and Music convert on a Mac, then what convt adds: the Finder menu, every format, folders in Terminal, limits and price.",
   campaign: "mac-file-converter",
@@ -49,7 +49,7 @@ export const macFileConverterFaq = [
   },
   {
     q: "Does it upload my files?",
-    a: "Not for local conversions, which is everything on this page. The only uploads are cloud jobs, which you pick per job and which need Desktop + Cloud.",
+    a: "Not for local conversions, which is everything on this page. The only uploads are cloud jobs, which you pick per job. In the current app (0.5.0), cloud jobs need an existing convt Pro subscription; Desktop + Cloud covers cloud conversions from a phone or browser.",
   },
   {
     q: "How is it different from Permute or HandBrake?",
