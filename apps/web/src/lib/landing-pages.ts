@@ -23,16 +23,43 @@ export type LandingPage = {
 
 export const macFileConverter = {
   path: routes.macFileConverter,
-  title: "Mac file converter for video, audio, images and PDFs · convt",
+  title: "File converter for Mac: video, audio, images, PDFs · convt",
   heading: "A file converter for your Mac",
   footerLabel: "Mac file converter",
   description:
-    "Convert video, audio, images, PDFs and Office files on a Mac from Finder's right-click menu or Terminal, folders included. Built-in Mac tools first.",
+    "A file converter for Mac: video, audio, images, PDFs and Office files from Finder's right-click menu or Terminal, folders included. Built-in Mac tools first.",
   summary:
     "What Finder, Preview, QuickTime and Music convert on a Mac, then what convt adds: the Finder menu, every format, folders in Terminal, limits and price.",
   campaign: "mac-file-converter",
   operatingSystem: "macOS 13 or later (Apple silicon)",
 } as const satisfies LandingPage;
+
+/** A question and its plain-text answer, shown on a page and repeated as FAQPage JSON-LD. */
+export type FaqItem = { q: string; a: string };
+
+/** The questions /mac-file-converter answers, shown on the page and as FAQPage JSON-LD. */
+export const macFileConverterFaq = [
+  {
+    q: "Is convt free?",
+    a: `No. The source code is open (AGPL-3.0), but the signed Mac app is $${prices.desktop} once. The built-in tools at the top of this page cost nothing, and for one photo or one video they're often enough.`,
+  },
+  {
+    q: "Is there a trial, and is convt a subscription?",
+    a: `Neither license is a subscription: Desktop is $${prices.desktop} once and Desktop + Cloud is $${prices.desktopCloud} once. The convt command works fully for 7 days from your first conversion. The app can instead start a 7-day trial of convt Pro from your account; that trial needs a card and becomes a paid Pro subscription unless you cancel before it ends.`,
+  },
+  {
+    q: "Does it upload my files?",
+    a: "Not for local conversions, which is everything on this page. The only uploads are cloud jobs, which you pick per job and which need Desktop + Cloud.",
+  },
+  {
+    q: "How is it different from Permute or HandBrake?",
+    a: "HandBrake is a free video encoder with many settings. It makes video files only, not images, audio files or documents. Permute is a paid Mac app that converts video, audio, images and PDFs. convt also converts Office documents, has a command-line tool for folders and scripts, and runs on Windows and Linux too.",
+  },
+  {
+    q: "Which file converter apps work on both Mac and Windows?",
+    a: "convt runs on Mac, Windows and Linux, and one license covers all three. HandBrake (video only) and FFmpeg (command line only) also run on both. Permute is Mac only and File Converter is Windows only. On Windows, convt's Explorer right-click menu isn't in the installer yet, so you convert from the app or the convt command.",
+  },
+] as const satisfies readonly FaqItem[];
 
 export const commandLineConverter = {
   path: routes.commandLineConverter,
@@ -86,7 +113,7 @@ export const handbrakeAlternativeDownloadUrl = landingDownloadUrl(handbrakeAlter
 export const cloudconvertAlternativeDownloadUrl = landingDownloadUrl(cloudconvertAlternative);
 
 /** Head tags for a landing page: SEO and Open Graph, plus WebPage, app and breadcrumb JSON-LD. */
-function landingPageHead(page: LandingPage) {
+function landingPageHead(page: LandingPage, faq: readonly FaqItem[] = []) {
   const url = `${SITE_ORIGIN}${page.path}`;
   const tags = seo({ title: page.title, description: page.description, path: page.path });
   const structuredData = {
@@ -112,6 +139,19 @@ function landingPageHead(page: LandingPage) {
         offers: { "@type": "Offer", price: String(prices.desktop), priceCurrency: "USD" },
         publisher: { "@id": `${SITE_ORIGIN}/#organization` },
       },
+      ...(faq.length > 0
+        ? [
+            {
+              "@type": "FAQPage",
+              "@id": `${url}#faq`,
+              mainEntity: faq.map((item) => ({
+                "@type": "Question",
+                name: item.q,
+                acceptedAnswer: { "@type": "Answer", text: item.a },
+              })),
+            },
+          ]
+        : []),
       {
         "@type": "BreadcrumbList",
         itemListElement: [
@@ -135,7 +175,7 @@ function landingPageHead(page: LandingPage) {
 }
 
 /** Head tags for /mac-file-converter. */
-export const macFileConverterHead = () => landingPageHead(macFileConverter);
+export const macFileConverterHead = () => landingPageHead(macFileConverter, macFileConverterFaq);
 
 /** Head tags for /command-line-file-converter. */
 export const commandLineConverterHead = () => landingPageHead(commandLineConverter);
