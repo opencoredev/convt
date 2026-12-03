@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { footerColumns } from "#/components/site/links";
 import { guidePath, guides } from "#/lib/guides";
-import { macFileConverter, macFileConverterHead } from "#/lib/landing-pages";
+import { macFileConverter, macFileConverterFaq, macFileConverterHead } from "#/lib/landing-pages";
 import { llmsTxt } from "#/lib/llms";
 import { sitemapEntries } from "#/lib/sitemap";
 import { SITE_ORIGIN } from "#/lib/site";
@@ -18,7 +18,7 @@ function render(route: typeof Route | typeof GuideRoute): string {
   return renderToStaticMarkup(<Page />);
 }
 
-test("the Mac page's head has its canonical URL and WebPage, app and breadcrumb JSON-LD", () => {
+test("the Mac page's head has its canonical URL and WebPage, app, FAQ and breadcrumb JSON-LD", () => {
   const head = macFileConverterHead();
   expect(head.links).toContainEqual({ rel: "canonical", href: url });
   const data: unknown = JSON.parse(head.scripts[0].children);
@@ -26,6 +26,7 @@ test("the Mac page's head has its canonical URL and WebPage, app and breadcrumb 
     "@graph": [
       { "@type": "WebPage", url },
       { "@type": "SoftwareApplication", operatingSystem: "macOS 13 or later (Apple silicon)" },
+      { "@type": "FAQPage", "@id": `${url}#faq` },
       { "@type": "BreadcrumbList" },
       { "@type": "Organization" },
     ],
@@ -52,4 +53,33 @@ test("the Mac page is in the sitemap, llms.txt, the footer and every guide", () 
   const hrefs = footerColumns.flatMap((column) => column.links.map((link) => link.href));
   expect(hrefs).toContain(macFileConverter.path);
   expect(render(GuideRoute)).toContain(`href="${macFileConverter.path}"`);
+});
+
+test("the Mac page's FAQ JSON-LD repeats the questions and answers the page shows", () => {
+  const html = render(Route);
+  const unescape = (text: string) =>
+    text.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+  const shown = [...html.matchAll(/<dt[^>]*>([^<]*)<\/dt><dd[^>]*>([^<]*)<\/dd>/g)].map((m) => ({
+    q: unescape(m[1]),
+    a: unescape(m[2]),
+  }));
+  const data = JSON.parse(macFileConverterHead().scripts[0].children) as {
+    "@graph": {
+      "@type": string;
+      mainEntity?: { name: string; acceptedAnswer: { text: string } }[];
+    }[];
+  };
+  const faq = data["@graph"].find((node) => node["@type"] === "FAQPage");
+  const structured = (faq?.mainEntity ?? []).map((q) => ({ q: q.name, a: q.acceptedAnswer.text }));
+  const shownFaq = shown.filter((pair) => pair.q.endsWith("?"));
+  expect(structured.length).toBe(macFileConverterFaq.length);
+  expect(shownFaq).toEqual(structured);
+});
+
+test("the Mac page states the trial terms and never says there's no subscription", () => {
+  const html = render(Route);
+  expect(html).not.toContain("There&#x27;s no subscription");
+  expect(html).toContain("Neither license is a subscription");
+  expect(html).toContain("becomes a paid Pro subscription unless you cancel");
+  expect(html).toContain("$39, paid once");
 });

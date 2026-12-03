@@ -18,9 +18,10 @@ import {
   commandLineConverter,
   macFileConverter,
   macFileConverterDownloadUrl,
+  macFileConverterFaq,
   macFileConverterHead,
 } from "#/lib/landing-pages";
-import { RAYCAST_URL, routes } from "#/lib/site";
+import { RAYCAST_URL, prices, routes } from "#/lib/site";
 
 // Every convt command and result on this page comes from a run of the released convt 0.5.0
 // Linux CLI (CNVM-14) on files we made with FFmpeg: a 3-second 1080p ProRes MOV with a 48 kHz
@@ -126,14 +127,15 @@ function MacFileConverter() {
         </h1>
         <div className="flex flex-col gap-4 text-[17px]/[27px] text-pretty text-ink-2">
           <p>
-            convt converts video, audio, images, PDFs and Office documents on your Mac. Right-click
-            a file in Finder, pick a format, and the new file appears next to the original. The same
-            install gives you the <Code>convt</Code> command for folders and scripts. Local
-            conversions never leave your computer.
+            convt is a file converter for Mac: it converts video, audio, images, PDFs and Office
+            documents from Finder's right-click menu or in Terminal, where it converts whole folders
+            at once. Local conversions never leave your computer.
           </p>
           <p>
-            It runs on Macs with Apple silicon and macOS 13 or later, and costs $39 once. It's also
-            on Windows and Linux.
+            Right-click a file in Finder, pick a format, and the new file appears next to the
+            original. The same install gives you the <Code>convt</Code> command for folders and
+            scripts. It runs on Macs with Apple silicon and macOS 13 or later, costs $
+            {prices.desktop} once, and also runs on Windows and Linux.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -375,10 +377,12 @@ Photos/2026/b.png -> webp/2026/b.webp
           <GuideSection id="price" title="Price and install">
             <Prose>
               <p>
-                A Desktop license is <strong className="font-semibold">$39, paid once</strong>, with
-                every future desktop update. There's no subscription. Desktop + Cloud is $69 once
-                and adds a year of cloud conversions that doesn't renew. Cloud jobs upload the file
-                to convt's servers, and the app only does that when you pick Cloud for a job.
+                A Desktop license is{" "}
+                <strong className="font-semibold">${prices.desktop}, paid once</strong>, with every
+                future desktop update. Neither license is a subscription: Desktop + Cloud is $
+                {prices.desktopCloud} once and adds a year of cloud conversions that doesn't renew.
+                Cloud jobs upload the file to convt's servers, and the app only does that when you
+                pick Cloud for a job.
               </p>
               <p>
                 Get the disk image from the <TextLink href={downloadUrl}>download page</TextLink>{" "}
@@ -419,28 +423,18 @@ Photos/2026/b.png -> webp/2026/b.webp
 
           <GuideSection id="faq" title="Questions">
             <dl className="flex flex-col gap-6">
-              <Question q="Is convt free?">
-                No. The source code is open (AGPL-3.0), but the signed Mac app is $39 once. The
-                built-in tools at the top of this page cost nothing, and for one photo or one video
-                they're often enough.
-              </Question>
-              <Question q="Does it upload my files?">
-                Not for local conversions, which is everything on this page. The only uploads are
-                cloud jobs, which you pick per job and which need Desktop + Cloud.
-              </Question>
-              <Question q="How is it different from Permute or HandBrake?">
-                HandBrake is a free video encoder with many settings. It makes video files only, not
-                images, audio files or documents. Permute is a paid Mac app that converts video,
-                audio, images and PDFs. convt also converts Office documents, has a command-line
-                tool for folders and scripts, and runs on Windows and Linux too. The{" "}
-                <TextLink href={routes.handbrakeAlternative}>HandBrake alternatives</TextLink> page
-                compares them side by side.
-              </Question>
-              <Question q="Does it work on Windows?">
-                Yes, the app and the <Code>convt</Code> command run on Windows. The Explorer
-                right-click menu isn't in the Windows installer yet.
-              </Question>
+              {macFileConverterFaq.map((item) => (
+                <Question key={item.q} q={item.q}>
+                  {item.a}
+                </Question>
+              ))}
             </dl>
+            <Prose>
+              <p>
+                The <TextLink href={routes.handbrakeAlternative}>HandBrake alternatives</TextLink>{" "}
+                page compares convt, Permute, HandBrake and other converters side by side.
+              </p>
+            </Prose>
           </GuideSection>
         </div>
 
