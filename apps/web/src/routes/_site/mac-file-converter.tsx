@@ -380,9 +380,10 @@ Photos/2026/b.png -> webp/2026/b.webp
                 A Desktop license is{" "}
                 <strong className="font-semibold">${prices.desktop}, paid once</strong>, with every
                 future desktop update. Neither license is a subscription: Desktop + Cloud is $
-                {prices.desktopCloud} once and adds a year of cloud conversions that doesn't renew.
-                Cloud jobs upload the file to convt's servers, and the app only does that when you
-                pick Cloud for a job.
+                {prices.desktopCloud} once and adds a year of cloud conversions from a phone or
+                browser that doesn't renew. Cloud jobs upload the file to convt's servers, and the
+                app only does that when you pick Cloud for a job; in the current app (0.5.0), that
+                needs an existing convt Pro subscription.
               </p>
               <p>
                 Get the disk image from the <TextLink href={downloadUrl}>download page</TextLink>{" "}
