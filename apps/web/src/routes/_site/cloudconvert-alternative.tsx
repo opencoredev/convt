@@ -106,7 +106,7 @@ const tools: Tool[] = [
     bestFor:
       "Converting video, audio, images and documents on your own computer, from Finder's right-click menu or one command over a folder.",
     price:
-      "$39 once for Desktop, with every future desktop update. Desktop + Cloud is $69 once and adds a year of cloud conversions. No free tier.",
+      "$39 once for Desktop, with every future desktop update. Desktop + Cloud is $69 once and adds a year of cloud conversions from a phone or browser. No free tier.",
     platforms: "macOS 13 or later on Apple silicon, Windows x86_64, Linux x86_64.",
     files: (
       <>
