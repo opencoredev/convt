@@ -106,15 +106,15 @@ const tools: Tool[] = [
     bestFor:
       "Converting video, audio, images and documents on your own computer, from Finder's right-click menu or one command over a folder.",
     price:
-      "$39 once for Desktop, with every future desktop update. Desktop + Cloud is $69 once and adds a year of cloud conversions. No free tier.",
+      "$39 once for Desktop, with every future desktop update. Desktop + Cloud is $69 once and adds a year of cloud conversions from a phone or browser. No free tier.",
     platforms: "macOS 13 or later on Apple silicon, Windows x86_64, Linux x86_64.",
     files: (
       <>
-        Local conversions never leave your computer. Desktop + Cloud adds cloud conversions, from
-        the app or from a phone or browser, and those upload the file. Version 0.5.0 converts MP4,
-        MOV, WebM, MKV and other video, seven audio formats, a dozen image formats, PDFs and Office
-        documents; the <TextLink href={routes.formats}>current format list</TextLink> may include
-        newer ones.
+        Local conversions never leave your computer. Desktop + Cloud adds cloud conversions from a
+        phone or browser, and those upload the file. In the current app (0.5.0), Cloud jobs need an
+        existing convt Pro subscription. Version 0.5.0 converts MP4, MOV, WebM, MKV and other video,
+        seven audio formats, a dozen image formats, PDFs and Office documents; the{" "}
+        <TextLink href={routes.formats}>current format list</TextLink> may include newer ones.
       </>
     ),
     batch: (
@@ -518,9 +518,9 @@ Photos/2026/b.png -> webp/2026/b.webp
               </Question>
               <Question q="Does convt upload my files?">
                 Not for local conversions in the desktop app or the <Code>convt</Code> command. The
-                only uploads are cloud conversions, which you pick per job or start from a phone or
-                browser and which need Desktop + Cloud or an existing Pro subscription, and API
-                requests.
+                only uploads are cloud conversions and API requests. Converting from a phone or
+                browser needs Desktop + Cloud or an existing Pro subscription; in the current app
+                (0.5.0), picking Cloud for a job needs an existing Pro subscription.
               </Question>
             </dl>
           </GuideSection>
