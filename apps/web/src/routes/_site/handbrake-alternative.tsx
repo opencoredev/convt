@@ -509,8 +509,8 @@ videos/a.MOV -> mp4/a.mp4
               </Question>
               <Question q="Does convt upload my videos?">
                 Not for local conversions, which is everything on this page. The only uploads are
-                cloud jobs, which you pick per job and which need a cloud plan such as Desktop +
-                Cloud.
+                cloud jobs, which you pick per job. In the current app (0.5.0), cloud jobs need an
+                existing convt Pro subscription.
               </Question>
             </dl>
           </GuideSection>

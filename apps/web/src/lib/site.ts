@@ -118,7 +118,7 @@ export const sitemapPages = [
   { path: routes.brand, lastmod: "2026-10-23" },
   { path: routes.macFileConverter, lastmod: "2026-12-03", listsGuides: "cards" },
   { path: routes.commandLineConverter, lastmod: "2026-11-27", listsGuides: "cards" },
-  { path: routes.handbrakeAlternative, lastmod: "2026-12-01" },
+  { path: routes.handbrakeAlternative, lastmod: "2026-12-04" },
   { path: routes.cloudconvertAlternative, lastmod: "2026-11-27" },
   { path: routes.imageConverter, lastmod: "2026-12-02" },
   { path: routes.api, lastmod: "2026-11-23" },
