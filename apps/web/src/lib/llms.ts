@@ -31,7 +31,7 @@ export const llmsTxt = `# convt
 - Desktop + Cloud: $${prices.desktopCloud}, paid once. A Desktop license plus one year of cloud conversions (50 GB of input a month). It does not renew; buy it again for another year.
 - Cloud API: $${prices.apiPerConversion} per successful conversion.
 - Trials: the \`convt\` command works fully for 7 days from your first conversion. The desktop app can start a 7-day trial of convt Pro from your account; that trial needs a card and becomes a paid Pro subscription unless you cancel before it ends (see the terms). Pro is not sold on the pricing page.
-- Cloud conversions are separate and paid: the cloud API, and the app's Cloud option with Desktop + Cloud, upload the file to convt's servers. The \`convt\` command never uploads a file, and the app uploads one only when you pick Cloud for a job.
+- Cloud conversions are separate and paid: the cloud API, conversions from a phone or browser with Desktop + Cloud, and the app's Cloud option all upload the file to convt's servers. In the current app (0.5.0), the Cloud option needs an existing convt Pro subscription. The \`convt\` command never uploads a file, and the app uploads one only when you pick Cloud for a job.
 
 ## Pages
 
