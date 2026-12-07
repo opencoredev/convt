@@ -7,6 +7,7 @@ import {
   handbrakeAlternative,
   imageConverterTool,
   macFileConverter,
+  permuteAlternative,
 } from "#/lib/landing-pages";
 import { GITHUB_URL, RAYCAST_URL, SITE_ORIGIN, prices, routes } from "#/lib/site";
 
@@ -51,6 +52,7 @@ ${[
     cloudconvertAlternative.path,
     cloudconvertAlternative.summary,
   ),
+  page(permuteAlternative.heading, permuteAlternative.path, permuteAlternative.summary),
   page(imageConverterTool.heading, imageConverterTool.path, imageConverterTool.summary),
   page("Guides", routes.guides, "step-by-step conversion guides, built-in methods first."),
   page("Changelog", routes.changelog, "what changed in each release."),

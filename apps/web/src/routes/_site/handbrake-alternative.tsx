@@ -505,7 +505,9 @@ videos/a.MOV -> mp4/a.mp4
                 Permute is Mac only: version 4 needs macOS 26 on Apple silicon. Buying it from the
                 developer&apos;s site also gets you a Permute 3 code for macOS 11 to 15; the App
                 Store sells Permute 4 on its own. convt runs on macOS 13 or later on Apple silicon
-                and also does documents.
+                and also does documents. The{" "}
+                <TextLink href={routes.permuteAlternative}>Permute alternatives</TextLink> page
+                compares the two with Shutter Encoder and Adapter.
               </Question>
               <Question q="Does convt upload my videos?">
                 Not for local conversions, which is everything on this page. The only uploads are

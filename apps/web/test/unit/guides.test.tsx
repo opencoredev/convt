@@ -340,6 +340,7 @@ test("/guides links every guide and every comparison page", () => {
   expect(comparisonPages.map((page) => page.path)).toEqual([
     "/handbrake-alternative",
     "/cloudconvert-alternative",
+    "/permute-alternative",
   ]);
   for (const page of comparisonPages) expect(html).toContain(`href="${page.path}"`);
 });

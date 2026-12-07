@@ -100,8 +100,25 @@ export const cloudconvertAlternative = {
   operatingSystem: "macOS (Apple silicon), Windows (x86_64), Linux (x86_64)",
 } as const satisfies LandingPage;
 
+export const permuteAlternative = {
+  path: routes.permuteAlternative,
+  title: "Permute alternatives for Mac video and audio (2026) · convt",
+  heading: "Permute alternatives for converting video and audio",
+  footerLabel: "Permute alternatives",
+  description:
+    "Permute is $14.99 and Mac only, and version 4 needs macOS 26. convt, Shutter Encoder, Adapter, HandBrake and FFmpeg compared on price, platforms and formats.",
+  summary:
+    "When to keep Permute and when to look elsewhere (Windows or Linux, older macOS, Office files, folders and scripts), a comparison of convt, Shutter Encoder, Adapter, HandBrake and FFmpeg (price, platforms, what each converts), where Permute is better, and the same jobs in convt.",
+  campaign: "permute-alternative",
+  operatingSystem: "macOS (Apple silicon), Windows (x86_64), Linux (x86_64)",
+} as const satisfies LandingPage;
+
 /** Comparison pages, in the order /guides lists them. */
-export const comparisonPages = [handbrakeAlternative, cloudconvertAlternative] as const;
+export const comparisonPages = [
+  handbrakeAlternative,
+  cloudconvertAlternative,
+  permuteAlternative,
+] as const;
 
 /** The download page with a landing page's campaign tags. */
 const landingDownloadUrl = (page: LandingPage) =>
@@ -111,6 +128,7 @@ export const macFileConverterDownloadUrl = landingDownloadUrl(macFileConverter);
 export const commandLineConverterDownloadUrl = landingDownloadUrl(commandLineConverter);
 export const handbrakeAlternativeDownloadUrl = landingDownloadUrl(handbrakeAlternative);
 export const cloudconvertAlternativeDownloadUrl = landingDownloadUrl(cloudconvertAlternative);
+export const permuteAlternativeDownloadUrl = landingDownloadUrl(permuteAlternative);
 
 /** Head tags for a landing page: SEO and Open Graph, plus WebPage, app and breadcrumb JSON-LD. */
 function landingPageHead(page: LandingPage, faq: readonly FaqItem[] = []) {
@@ -187,7 +205,11 @@ export const handbrakeAlternativeHead = () => landingPageHead(handbrakeAlternati
  * Head tags for a comparison page: SEO and Open Graph, plus WebPage, breadcrumb and an ItemList
  * of the tools the page compares, in page order, instead of the single-app graph above.
  */
-function comparisonPageHead(page: LandingPage, items: readonly { name: string; url: string }[]) {
+function comparisonPageHead(
+  page: LandingPage,
+  items: readonly { name: string; url: string }[],
+  faq: readonly FaqItem[] = [],
+) {
   const url = `${SITE_ORIGIN}${page.path}`;
   const tags = seo({ title: page.title, description: page.description, path: page.path });
   const structuredData = {
@@ -214,6 +236,19 @@ function comparisonPageHead(page: LandingPage, items: readonly { name: string; u
           url: item.url,
         })),
       },
+      ...(faq.length > 0
+        ? [
+            {
+              "@type": "FAQPage",
+              "@id": `${url}#faq`,
+              mainEntity: faq.map((item) => ({
+                "@type": "Question",
+                name: item.q,
+                acceptedAnswer: { "@type": "Answer", text: item.a },
+              })),
+            },
+          ]
+        : []),
       {
         "@type": "BreadcrumbList",
         itemListElement: [
@@ -248,6 +283,43 @@ export const cloudconvertAlternativeTools = [
 /** Head tags for /cloudconvert-alternative. */
 export const cloudconvertAlternativeHead = () =>
   comparisonPageHead(cloudconvertAlternative, cloudconvertAlternativeTools);
+
+/** The tools /permute-alternative compares, in the order of its blocks. */
+export const permuteAlternativeTools = [
+  { name: "convt", url: `${SITE_ORIGIN}/` },
+  { name: "Shutter Encoder", url: "https://www.shutterencoder.com/" },
+  { name: "Adapter", url: "https://macroplant.com/adapter" },
+  { name: "HandBrake", url: "https://handbrake.fr/" },
+  { name: "FFmpeg", url: "https://ffmpeg.org/" },
+] as const;
+
+/** The questions /permute-alternative answers, shown on the page and as FAQPage JSON-LD. */
+export const permuteAlternativeFaq = [
+  {
+    q: "Is there a free alternative to Permute?",
+    a: "Yes. Shutter Encoder (Mac, Windows and Linux) is the closest free match for video and audio, Adapter (Mac and Windows) is the simplest, HandBrake is free for video only, and FFmpeg is free on the command line. convt isn't free: the source is open (AGPL-3.0), but the signed app is $39 once, after a 7-day trial.",
+  },
+  {
+    q: "Does Permute work on Windows?",
+    a: "No. Permute is Mac only. convt, Shutter Encoder, HandBrake and FFmpeg run on Mac, Windows and Linux, and Adapter on Mac and Windows. On Windows, convt's Explorer right-click menu isn't in the installer yet, so you convert from the app or the convt command.",
+  },
+  {
+    q: "Does Permute 4 run on macOS 15?",
+    a: "No. Permute 4 needs macOS 26 on Apple silicon. Buying it from the developer's site also gets you a Permute 3 code for macOS 11 to 15; the App Store sells Permute 4 on its own. convt runs on macOS 13 or later on Apple silicon.",
+  },
+  {
+    q: "Permute or HandBrake: which is better for converting video on a Mac?",
+    a: "HandBrake if you want free, fine control over video encoding, filters and tracks. Permute if you want drag-and-drop simplicity, audio and image conversion too, and editing tools, for $14.99. HandBrake only writes MP4, MKV and WebM video files.",
+  },
+  {
+    q: "Does convt upload my files?",
+    a: "Not for local conversions, which is everything on this page. The only uploads are cloud jobs, which you pick per job. In the current app (0.5.0), cloud jobs need an existing convt Pro subscription.",
+  },
+] as const satisfies readonly FaqItem[];
+
+/** Head tags for /permute-alternative. */
+export const permuteAlternativeHead = () =>
+  comparisonPageHead(permuteAlternative, permuteAlternativeTools, permuteAlternativeFaq);
 
 /** The free in-browser image converter at /tools/image-converter. */
 export const imageConverterTool = {

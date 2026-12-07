@@ -29,6 +29,7 @@ import { Route as SiteDownloadRouteImport } from './routes/_site/download'
 import { Route as SiteFormatsRouteImport } from './routes/_site/formats'
 import { Route as SiteHandbrakeAlternativeRouteImport } from './routes/_site/handbrake-alternative'
 import { Route as SiteMacFileConverterRouteImport } from './routes/_site/mac-file-converter'
+import { Route as SitePermuteAlternativeRouteImport } from './routes/_site/permute-alternative'
 import { Route as SitePrivacyRouteImport } from './routes/_site/privacy'
 import { Route as SiteTermsRouteImport } from './routes/_site/terms'
 import { Route as ApiFeedbackRouteImport } from './routes/api/feedback'
@@ -163,6 +164,11 @@ const SiteHandbrakeAlternativeRoute =
 const SiteMacFileConverterRoute = SiteMacFileConverterRouteImport.update({
   id: '/mac-file-converter',
   path: '/mac-file-converter',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SitePermuteAlternativeRoute = SitePermuteAlternativeRouteImport.update({
+  id: '/permute-alternative',
+  path: '/permute-alternative',
   getParentRoute: () => SiteRoute,
 } as any)
 const SitePrivacyRoute = SitePrivacyRouteImport.update({
@@ -360,6 +366,7 @@ export interface FileRoutesByFullPath {
   '/formats': typeof SiteFormatsRoute
   '/handbrake-alternative': typeof SiteHandbrakeAlternativeRoute
   '/mac-file-converter': typeof SiteMacFileConverterRoute
+  '/permute-alternative': typeof SitePermuteAlternativeRoute
   '/privacy': typeof SitePrivacyRoute
   '/terms': typeof SiteTermsRoute
   '/api/feedback': typeof ApiFeedbackRoute
@@ -413,6 +420,7 @@ export interface FileRoutesByTo {
   '/formats': typeof SiteFormatsRoute
   '/handbrake-alternative': typeof SiteHandbrakeAlternativeRoute
   '/mac-file-converter': typeof SiteMacFileConverterRoute
+  '/permute-alternative': typeof SitePermuteAlternativeRoute
   '/privacy': typeof SitePrivacyRoute
   '/terms': typeof SiteTermsRoute
   '/api/feedback': typeof ApiFeedbackRoute
@@ -470,6 +478,7 @@ export interface FileRoutesById {
   '/_site/formats': typeof SiteFormatsRoute
   '/_site/handbrake-alternative': typeof SiteHandbrakeAlternativeRoute
   '/_site/mac-file-converter': typeof SiteMacFileConverterRoute
+  '/_site/permute-alternative': typeof SitePermuteAlternativeRoute
   '/_site/privacy': typeof SitePrivacyRoute
   '/_site/terms': typeof SiteTermsRoute
   '/api/feedback': typeof ApiFeedbackRoute
@@ -525,6 +534,7 @@ export interface FileRouteTypes {
     | '/formats'
     | '/handbrake-alternative'
     | '/mac-file-converter'
+    | '/permute-alternative'
     | '/privacy'
     | '/terms'
     | '/api/feedback'
@@ -578,6 +588,7 @@ export interface FileRouteTypes {
     | '/formats'
     | '/handbrake-alternative'
     | '/mac-file-converter'
+    | '/permute-alternative'
     | '/privacy'
     | '/terms'
     | '/api/feedback'
@@ -634,6 +645,7 @@ export interface FileRouteTypes {
     | '/_site/formats'
     | '/_site/handbrake-alternative'
     | '/_site/mac-file-converter'
+    | '/_site/permute-alternative'
     | '/_site/privacy'
     | '/_site/terms'
     | '/api/feedback'
@@ -832,6 +844,13 @@ declare module '@tanstack/react-router' {
       path: '/mac-file-converter'
       fullPath: '/mac-file-converter'
       preLoaderRoute: typeof SiteMacFileConverterRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/permute-alternative': {
+      id: '/_site/permute-alternative'
+      path: '/permute-alternative'
+      fullPath: '/permute-alternative'
+      preLoaderRoute: typeof SitePermuteAlternativeRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/privacy': {
@@ -1131,6 +1150,7 @@ interface SiteRouteChildren {
   SiteFormatsRoute: typeof SiteFormatsRoute
   SiteHandbrakeAlternativeRoute: typeof SiteHandbrakeAlternativeRoute
   SiteMacFileConverterRoute: typeof SiteMacFileConverterRoute
+  SitePermuteAlternativeRoute: typeof SitePermuteAlternativeRoute
   SitePrivacyRoute: typeof SitePrivacyRoute
   SiteTermsRoute: typeof SiteTermsRoute
   SiteGuidesBatchHeicToJpgWindowsRoute: typeof SiteGuidesBatchHeicToJpgWindowsRoute
@@ -1155,6 +1175,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteFormatsRoute: SiteFormatsRoute,
   SiteHandbrakeAlternativeRoute: SiteHandbrakeAlternativeRoute,
   SiteMacFileConverterRoute: SiteMacFileConverterRoute,
+  SitePermuteAlternativeRoute: SitePermuteAlternativeRoute,
   SitePrivacyRoute: SitePrivacyRoute,
   SiteTermsRoute: SiteTermsRoute,
   SiteGuidesBatchHeicToJpgWindowsRoute: SiteGuidesBatchHeicToJpgWindowsRoute,
