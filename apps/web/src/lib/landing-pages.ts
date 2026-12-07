@@ -297,7 +297,7 @@ export const permuteAlternativeTools = [
 export const permuteAlternativeFaq = [
   {
     q: "Is there a free alternative to Permute?",
-    a: "Yes. Shutter Encoder (Mac, Windows and Linux) is the closest free match for video and audio, Adapter (Mac and Windows) is the simplest, HandBrake is free for video only, and FFmpeg is free on the command line. convt isn't free: the source is open (AGPL-3.0), but the signed app is $39 once, after a 7-day trial.",
+    a: "Yes. Shutter Encoder (Mac, Windows and Linux) is the closest free match for video and audio, Adapter (Mac and Windows) is the simplest, HandBrake is free for video only, and FFmpeg is free on the command line. convt isn't free: the source is open (AGPL-3.0), but the signed app is $39 once. The convt command works fully for 7 days from your first conversion.",
   },
   {
     q: "Does Permute work on Windows?",

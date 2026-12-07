@@ -37,6 +37,7 @@ const downloadUrl = permuteAlternativeDownloadUrl;
 const permuteSite = "https://software.charliemonroe.net/permute/";
 const permuteAppStore = "https://apps.apple.com/us/app/permute-4/id6774079417";
 const shutterEncoderRelease = "https://github.com/paulpacifico/shutter-encoder/releases/tag/20.5";
+const shutterEncoderMacArchive = "https://www.shutterencoder.com/old%20versions/Mac/";
 const adapterSite = "https://macroplant.com/adapter";
 const handbrakeMp3 = "https://github.com/HandBrake/HandBrake/issues/7078";
 const ffmpegLegal = "https://ffmpeg.org/legal.html";
@@ -67,10 +68,15 @@ const rows: [string, string, string, string][] = [
   [
     "Shutter Encoder 20.5",
     "Free (donations)",
-    "Mac (Apple silicon), Windows, Linux",
+    "Mac (Apple silicon; Intel from its archive), Windows, Linux",
     "Video, audio, images",
   ],
-  ["Adapter 2.1.6", "Free", "Mac and Windows", "Video, audio, images, animated GIFs"],
+  [
+    "Adapter (Mac 2.1.6, Windows 2.1.2)",
+    "Free",
+    "Mac and Windows",
+    "Video, audio, images, animated GIFs",
+  ],
   ["HandBrake 1.11.2", "Free, open source", "Mac, Windows, Linux", "Video to MP4, MKV or WebM"],
   [
     "FFmpeg 9.1",
@@ -114,14 +120,20 @@ const tools: Tool[] = [
       </>
     ),
     shortfalls:
-      "Version 0.5.0 has no trimming, cropping, OCR or transcription, always re-encodes video, picks at most one audio track and can't shrink an MP4 into a smaller MP4. No Intel Mac build.",
+      "Version 0.5.0 resizes (video height, image size) but has no trimming, cropping, OCR or transcription, always re-encodes video, picks at most one audio track and can't shrink an MP4 into a smaller MP4. No Intel Mac build.",
   },
   {
     name: "Shutter Encoder",
     href: "https://www.shutterencoder.com/",
     bestFor: "Editors who want a free tool with pro codecs and cuts without re-encoding.",
     price: "Free, funded by donations. GPL-3.0.",
-    platforms: "Windows 7 to 11 (64-bit), macOS 11.3 or later on Apple silicon, Linux.",
+    platforms: (
+      <>
+        Windows 7 to 11 (64-bit), macOS 11.3 or later on Apple silicon, Linux. An Intel Mac
+        installer of 20.5 is in its{" "}
+        <TextLink href={shutterEncoderMacArchive}>old-versions archive</TextLink>.
+      </>
+    ),
     converts:
       "Video, audio (WAV, FLAC, MP3, AAC, Opus) and images (JPEG, JPEG XL). ProRes and DNxHR, plus DVD and Blu-ray tools.",
     batch: (
@@ -308,7 +320,11 @@ function PermuteAlternative() {
                   Permute 4 needs macOS 26 on Apple silicon. Buying from the developer&apos;s site
                   also gets you a Permute 3 code for macOS 11 to 15; the App Store sells Permute 4
                   on its own. convt needs macOS 13 or later on Apple silicon, so on an Intel Mac
-                  look at Shutter Encoder, Adapter or HandBrake instead.
+                  look at Adapter, HandBrake or the Intel installer in{" "}
+                  <TextLink href={shutterEncoderMacArchive}>
+                    Shutter Encoder&apos;s archive
+                  </TextLink>{" "}
+                  instead.
                 </li>
                 <li>
                   <strong className="font-semibold">You convert Word, Excel or PowerPoint.</strong>{" "}
@@ -361,8 +377,8 @@ function PermuteAlternative() {
                 </li>
                 <li>
                   It edits as well as converts: trim, crop, resize, rotate, change speed and volume,
-                  and add subtitles from SRT files or extra audio tracks. convt 0.5.0 does none of
-                  that.
+                  and add subtitles from SRT files or extra audio tracks. Of those, convt 0.5.0 only
+                  resizes (a video height or an image&apos;s longest side).
                 </li>
                 <li>
                   OCR, transcription to subtitles and text to speech, all on your Mac, plus a
