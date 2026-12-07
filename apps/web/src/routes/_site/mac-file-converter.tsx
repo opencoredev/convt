@@ -433,7 +433,9 @@ Photos/2026/b.png -> webp/2026/b.webp
             <Prose>
               <p>
                 The <TextLink href={routes.handbrakeAlternative}>HandBrake alternatives</TextLink>{" "}
-                page compares convt, Permute, HandBrake and other converters side by side.
+                page compares convt, Permute, HandBrake and other converters side by side, and{" "}
+                <TextLink href={routes.permuteAlternative}>Permute alternatives</TextLink> covers
+                the Mac apps people pick instead of Permute.
               </p>
             </Prose>
           </GuideSection>

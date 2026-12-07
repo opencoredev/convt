@@ -57,6 +57,7 @@ export const routes = {
   commandLineConverter: "/command-line-file-converter",
   handbrakeAlternative: "/handbrake-alternative",
   cloudconvertAlternative: "/cloudconvert-alternative",
+  permuteAlternative: "/permute-alternative",
   /** The free in-browser image converter. */
   imageConverter: "/tools/image-converter",
   pricing: "/#pricing",
@@ -116,10 +117,11 @@ export const sitemapPages = [
   { path: routes.changelog, lastmod: "2026-10-26" },
   { path: routes.contact, lastmod: "2026-10-30" },
   { path: routes.brand, lastmod: "2026-10-23" },
-  { path: routes.macFileConverter, lastmod: "2026-12-04", listsGuides: "cards" },
+  { path: routes.macFileConverter, lastmod: "2026-12-07", listsGuides: "cards" },
   { path: routes.commandLineConverter, lastmod: "2026-11-27", listsGuides: "cards" },
-  { path: routes.handbrakeAlternative, lastmod: "2026-12-04" },
+  { path: routes.handbrakeAlternative, lastmod: "2026-12-07" },
   { path: routes.cloudconvertAlternative, lastmod: "2026-12-04" },
+  { path: routes.permuteAlternative, lastmod: "2026-12-07" },
   { path: routes.imageConverter, lastmod: "2026-12-02" },
   { path: routes.api, lastmod: "2026-11-23" },
   { path: routes.privacy, lastmod: "2026-10-27" },
@@ -134,7 +136,7 @@ export const sitemapPages = [
  * The day /guides itself last changed beyond its guide cards (its intro and the Comparisons
  * list). The sitemap dates /guides from the later of this and the newest guide listing.
  */
-export const guidesIndexLastmod: IsoDate = "2026-11-26";
+export const guidesIndexLastmod: IsoDate = "2026-12-07";
 
 /** The docs Worker's own sitemap, referenced from robots.txt. */
 export const DOCS_SITEMAP_URL = `${SITE_ORIGIN}/docs/sitemap.xml`;
