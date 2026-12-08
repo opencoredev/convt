@@ -6,6 +6,7 @@ import {
   imageConverterTool,
   macFileConverter,
   permuteAlternative,
+  videoSizeCalculatorTool,
 } from "#/lib/landing-pages";
 import { GITHUB_URL, routes } from "#/lib/site";
 
@@ -21,6 +22,7 @@ export const footerColumns = [
       { label: cloudconvertAlternative.footerLabel, href: cloudconvertAlternative.path },
       { label: permuteAlternative.footerLabel, href: permuteAlternative.path },
       { label: imageConverterTool.footerLabel, href: imageConverterTool.path },
+      { label: videoSizeCalculatorTool.footerLabel, href: videoSizeCalculatorTool.path },
       { label: "Pricing", href: routes.pricing },
       { label: "Changelog", href: routes.changelog },
     ],
