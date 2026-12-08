@@ -93,6 +93,9 @@ test("boundary parsers reject negative, blank, NaN and zero-duration inputs", ()
   expect(
     calculateTargetBitrate({ durationSeconds: 1e304, targetSizeMb: 1e304, audioKbps: 128 }).kind,
   ).toBe("invalid");
+  expect(
+    calculateTargetBitrate({ durationSeconds: 0.001, targetSizeMb: 1e300, audioKbps: 0 }).kind,
+  ).toBe("invalid");
   expect(formatDuration(30)).toBe("30 sec");
   expect(formatDuration(300)).toBe("5 min");
   expect(formatDuration(3600)).toBe("1 hr");

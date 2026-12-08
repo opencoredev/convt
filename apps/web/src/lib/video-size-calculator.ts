@@ -195,6 +195,9 @@ export function calculateTargetBitrate({
   const totalKbps = videoKbps + audioKbps;
   const estimatedBytes =
     ((totalKbps * 1_000) / 8) * durationSeconds * (1 + CONTAINER_OVERHEAD_RATIO);
+  if (!Number.isFinite(estimatedBytes)) {
+    return { kind: "invalid", reason: "Values are too large to calculate accurately." };
+  }
 
   return {
     kind: "ok",

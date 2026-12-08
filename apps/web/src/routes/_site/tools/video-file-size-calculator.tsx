@@ -223,8 +223,9 @@ function VideoSizeCalculatorPage() {
                 Use <TextLink href="https://handbrake.fr/">HandBrake</TextLink> (free, open-source)
                 with Constant Quality encoding for the smallest file that still looks sharp, or
                 enter this calculator&apos;s kbps figure under Average Bitrate with Multi-pass
-                encoding (matching your chosen audio bitrate on the Audio tab) when you must fit a
-                fixed upload cap.
+                encoding (matching your chosen audio bitrate on the Audio tab, or removing the audio
+                track at 0 kbps) and verify the exported file size when you must fit a fixed upload
+                cap.
               </p>
               <p>
                 For CPU encoders (x264, x265 and SVT-AV1), a lower RF number means higher quality
