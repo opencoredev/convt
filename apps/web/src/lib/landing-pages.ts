@@ -446,11 +446,11 @@ export const videoSizeCalculatorFaq = [
   },
   {
     q: "How do I compress a video on a Mac without losing quality?",
-    a: "Use HandBrake (free, open-source) with Constant Quality encoding: start at RF 20 to 24 for 1080p or RF 22 to 28 for 4K with x264/x265, or pick the H.265 Apple VideoToolbox 1080p or 4K preset for faster hardware encoding. Switch to average bitrate with 2-pass encoding only when you must stay under a fixed size limit.",
+    a: "Use HandBrake (free, open-source) with Constant Quality encoding: start at RF 20 to 24 for 1080p or RF 22 to 28 for 4K with x264/x265, or pick the H.265 Apple VideoToolbox 1080p or 4K preset for faster hardware encoding. Switch to average bitrate with multi-pass encoding (matching your audio bitrate on the Audio tab) only when you must stay under a fixed size limit.",
   },
   {
     q: "Why does my exported MP4 differ slightly from the estimate?",
-    a: "Constant Quality (CRF/RF) encoders raise bitrate during fast motion and lower it on static shots, so actual size varies by scene complexity. Fixed-bitrate 2-pass encodes land close to the estimate, and Windows Explorer reports binary MiB (about 4.9% smaller numerically than macOS Finder decimal MB).",
+    a: "Constant Quality (CRF/RF) encoders raise bitrate during fast motion and lower it on static shots, so actual size varies by scene complexity. Fixed-bitrate multi-pass encodes land close to the estimate, and Windows Explorer reports binary MiB (about 4.9% smaller numerically than macOS Finder decimal MB).",
   },
   {
     q: "Can convt compress an MP4 to a smaller MP4?",

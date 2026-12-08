@@ -73,7 +73,7 @@ const uploadLimits = [
     service: "GitHub issues and PRs (paid repo)",
     limit: "100 MB",
     notes:
-      "Videos on repositories owned by paid plans (uploader must be a member or on a paid plan).",
+      "Videos on repositories owned by paid plans; uploads over 10 MB require being an org member, outside collaborator, or on a paid plan.",
     href: "https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files",
     source: "GitHub Docs",
   },
@@ -222,8 +222,9 @@ function VideoSizeCalculatorPage() {
               <p>
                 Use <TextLink href="https://handbrake.fr/">HandBrake</TextLink> (free, open-source)
                 with Constant Quality encoding for the smallest file that still looks sharp, or
-                enter this calculator&apos;s kbps figure under Avg Bitrate with 2-Pass Encoding when
-                you must fit a fixed upload cap.
+                enter this calculator&apos;s kbps figure under Average Bitrate with Multi-pass
+                encoding (matching your chosen audio bitrate on the Audio tab) when you must fit a
+                fixed upload cap.
               </p>
               <p>
                 For CPU encoders (x264, x265 and SVT-AV1), a lower RF number means higher quality

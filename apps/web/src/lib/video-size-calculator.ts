@@ -7,7 +7,7 @@
 /** Typical MP4/MOV/MKV muxing overhead above raw video and audio streams. */
 export const CONTAINER_OVERHEAD_RATIO = 0.02;
 
-export const AUDIO_BITRATE_PRESETS = [0, 64, 96, 128, 192, 256, 320] as const;
+export const AUDIO_BITRATE_PRESETS = [0, 64, 96, 128, 160, 192, 256, 320] as const;
 export type AudioBitratePreset = (typeof AUDIO_BITRATE_PRESETS)[number];
 
 export type ResolutionPreset = {
@@ -130,6 +130,13 @@ export function estimateVideoSize({
   const totalBytes = rawBytes + overheadBytes;
   const bytesPerMinute = (totalBytes / durationSeconds) * 60;
   const totalBitrateKbps = videoMbps * 1000 + audioKbps;
+  if (
+    !Number.isFinite(totalBytes) ||
+    !Number.isFinite(bytesPerMinute) ||
+    !Number.isFinite(totalBitrateKbps)
+  ) {
+    return { kind: "invalid", reason: "Values are too large to calculate accurately." };
+  }
 
   return {
     kind: "ok",
@@ -167,12 +174,17 @@ export function calculateTargetBitrate({
   const audioBytes = ((audioKbps * 1_000) / 8) * durationSeconds;
   const audioWithOverheadBytes = audioBytes * (1 + CONTAINER_OVERHEAD_RATIO);
 
+  if (!Number.isFinite(targetBytes) || !Number.isFinite(audioWithOverheadBytes)) {
+    return { kind: "invalid", reason: "Values are too large to calculate accurately." };
+  }
   if (audioBytes >= usableBytes) {
     return { kind: "audio-exceeds-target", audioWithOverheadBytes, targetBytes };
   }
-
   const availableVideoBytes = usableBytes - audioBytes;
   const exactVideoKbps = (availableVideoBytes * 8) / (durationSeconds * 1_000);
+  if (!Number.isFinite(exactVideoKbps)) {
+    return { kind: "invalid", reason: "Values are too large to calculate accurately." };
+  }
   // Floor to whole kbps so the recommended encoder setting never exceeds the target cap.
   const videoKbps = Math.floor(exactVideoKbps);
   if (videoKbps <= 0) {
@@ -203,7 +215,7 @@ function bitrateGuidance(videoKbps: number): string {
     return "Tight for 1080p: scale down to 720p or use H.265/HEVC to keep text and motion clean.";
   }
   if (videoKbps < 4000) {
-    return "Good for 720p H.264 or 1080p H.265. Use 2-pass encoding in HandBrake for an accurate size.";
+    return "Good for 720p H.264 or 1080p H.265. Use multi-pass encoding in HandBrake for an accurate size.";
   }
   if (videoKbps < 12000) {
     return "Comfortable for 1080p H.264 or H.265 at 30 fps. HandBrake Constant Quality (RF 20 to 24) often fits easily.";

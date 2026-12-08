@@ -231,7 +231,7 @@ export function VideoSizeCalculator({ upsell }: { upsell: ReactNode }) {
                   id={targetSizeId}
                   type="number"
                   min={0.5}
-                  step={1}
+                  step="any"
                   inputMode="decimal"
                   value={targetMbText}
                   onChange={(event) => setTargetMbText(event.currentTarget.value)}
@@ -406,9 +406,13 @@ function BitrateOutcome({
             </div>
           </div>
           <p className="border-t border-divider pt-3 text-[13.5px]/[21px] text-ink-2">
-            {result.guidance} In HandBrake, enter{" "}
-            <span className="font-mono font-medium text-ink">{result.videoKbps}</span> under Video ›
-            Avg Bitrate (kbps) with 2-Pass Encoding checked.
+            {result.guidance} In HandBrake, set Video › Average Bitrate (kbps) to{" "}
+            <span className="font-mono font-medium text-ink">{result.videoKbps}</span> with
+            Multi-pass encoding checked,{" "}
+            {result.audioKbps === 0
+              ? "remove the audio track on the Audio tab"
+              : `match the Audio tab to ${result.audioKbps} kbps`}
+            , and check the exported file size before uploading.
           </p>
         </div>
       );
