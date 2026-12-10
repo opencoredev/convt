@@ -33,7 +33,7 @@
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-router-devtools": "1.167.5",
     "@tanstack/react-start": "1.170.1",
-    "better-auth": "1.7.30",
+    "better-auth": "1.7.27",
     "drizzle-orm": "0.45.3",
     "pg": "8.23.1",
     "posthog-js": "1.268.9",
@@ -42,7 +42,7 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@better-auth/core": "1.7.30",
+    "@better-auth/core": "1.7.27",
     "@cloudflare/vite-plugin": "^1.72.1",
     "@convt/oauth-mock": "workspace:*",
     "@tanstack/devtools-vite": "0.8.7",
