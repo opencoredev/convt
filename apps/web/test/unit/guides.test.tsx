@@ -92,9 +92,17 @@ function renderGuide(
 }
 
 test("the MOV to MP4 guide prints the tested remux and folder commands", () => {
-  expect(guideHead("mov-to-mp4-mac").links).toContainEqual({
+  const head = guideHead("mov-to-mp4-mac");
+  expect(head.links).toContainEqual({
     rel: "canonical",
     href: "https://convt.app/guides/mov-to-mp4-mac",
+  });
+  expect(head.meta).toContainEqual({
+    title: "How to convert MOV to MP4 on Mac: 4 local ways (QuickTime)",
+  });
+  expect(head.meta).toContainEqual({
+    property: "article:modified_time",
+    content: "2026-12-10",
   });
   const html = renderGuide(MovToMp4Mac);
   const downloads = new Set([...html.matchAll(/href="(\/download[^"]*)"/g)].map((m) => m[1]));

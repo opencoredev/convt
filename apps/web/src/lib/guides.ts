@@ -52,7 +52,7 @@ export const guides = [
   },
   {
     slug: "mov-to-mp4-mac",
-    title: "Convert MOV (QuickTime) to MP4 on Mac: rename, iMovie, FFmpeg",
+    title: "How to convert MOV to MP4 on Mac: 4 local ways (QuickTime)",
     heading: "How to convert MOV to MP4 on a Mac",
     footerLabel: "MOV to MP4 on Mac",
     description:
@@ -61,7 +61,7 @@ export const guides = [
       "When renaming works, iMovie, FFmpeg remux vs re-encode with tested commands, and whole folders plus smaller files with the convt CLI. Covers Windows too.",
     category: "video",
     published: "2026-10-30",
-    updated: "2026-12-04",
+    updated: "2026-12-10",
     listingUpdated: "2026-11-23",
   },
   {
