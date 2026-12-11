@@ -8,6 +8,7 @@ import {
   imageConverterTool,
   macFileConverter,
   permuteAlternative,
+  videoSizeCalculatorTool,
 } from "#/lib/landing-pages";
 import { GITHUB_URL, RAYCAST_URL, SITE_ORIGIN, prices, routes } from "#/lib/site";
 
@@ -54,6 +55,11 @@ ${[
   ),
   page(permuteAlternative.heading, permuteAlternative.path, permuteAlternative.summary),
   page(imageConverterTool.heading, imageConverterTool.path, imageConverterTool.summary),
+  page(
+    videoSizeCalculatorTool.heading,
+    videoSizeCalculatorTool.path,
+    videoSizeCalculatorTool.summary,
+  ),
   page("Guides", routes.guides, "step-by-step conversion guides, built-in methods first."),
   page("Changelog", routes.changelog, "what changed in each release."),
   page("Contact and help", routes.contact, "support email, license keys, billing and bug reports."),

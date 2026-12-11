@@ -416,3 +416,104 @@ export function imageConverterToolHead() {
     scripts: [{ type: "application/ld+json", children: JSON.stringify(structuredData) }],
   };
 }
+
+export const videoSizeCalculatorTool = {
+  path: routes.videoSizeCalculator,
+  title: "Video file size calculator: bitrate and size · convt",
+  heading: "Video file size calculator",
+  footerLabel: "Video size calculator",
+  description:
+    "Calculate video file size from duration and bitrate, or find the HandBrake bitrate for a 10 MB, 25 MB or 100 MB limit. Runs in your browser, no upload.",
+  summary:
+    "A browser calculator, separate from the paid app, that estimates video file size from duration and bitrate or solves for the HandBrake bitrate to hit an upload limit, with verified RF presets for Mac compression.",
+  campaign: "video-file-size-calculator",
+  operatingSystem: "Any (runs in a web browser)",
+} as const satisfies LandingPage;
+
+export const videoSizeCalculatorToolDownloadUrl = landingDownloadUrl(videoSizeCalculatorTool);
+
+/** Browser tools listed on /guides, alongside the guides and comparisons. */
+export const toolPages = [
+  imageConverterTool,
+  videoSizeCalculatorTool,
+] as const satisfies readonly LandingPage[];
+
+/** The questions /tools/video-file-size-calculator answers, shown on the page and as FAQPage JSON-LD. */
+export const videoSizeCalculatorFaq = [
+  {
+    q: "How big is a 1-minute 1080p video?",
+    a: "About 62 MB at a typical 8 Mbps H.264 video bitrate with 128 kbps stereo audio and ~2% MP4 container overhead (60 MB for the video stream alone). The same 1-minute clip in H.265/HEVC at 4.5 Mbps runs about 35 MB.",
+  },
+  {
+    q: "How do I compress a video on a Mac without losing quality?",
+    a: "Use HandBrake (free, open-source) with Constant Quality encoding: start at RF 20 to 24 for 1080p or RF 22 to 28 for 4K with x264/x265, or pick the H.265 Apple VideoToolbox 1080p or 4K preset for faster hardware encoding. Switch to average bitrate with multi-pass encoding (matching your audio bitrate on the Audio tab, or removing audio at 0 kbps) and check the exported file size when you must stay under a fixed size limit.",
+  },
+  {
+    q: "Why does my exported MP4 differ slightly from the estimate?",
+    a: "Constant Quality (CRF/RF) encoders raise bitrate during fast motion and lower it on static shots, so actual size varies by scene complexity. Fixed-bitrate multi-pass encodes land close to the estimate, and Windows Explorer reports binary MiB (about 4.9% smaller numerically than macOS Finder decimal MB).",
+  },
+  {
+    q: "Can convt compress an MP4 to a smaller MP4?",
+    a: `No. convt 0.5.0 converts between video formats (such as MOV, MKV, WebM or AVI to MP4) plus images, audio and documents for $${prices.desktop} once, and it does not re-encode an MP4 into a smaller MP4 or expose bitrate sliders. Use HandBrake or FFmpeg when you need same-format video compression.`,
+  },
+] as const satisfies readonly FaqItem[];
+
+/** Head tags for /tools/video-file-size-calculator: SEO and Open Graph, plus WebPage, web app, FAQ and breadcrumb JSON-LD. */
+export function videoSizeCalculatorToolHead() {
+  const page = videoSizeCalculatorTool;
+  const url = `${SITE_ORIGIN}${page.path}`;
+  const tags = seo({ title: page.title, description: page.description, path: page.path });
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${url}#webpage`,
+        url,
+        name: page.title,
+        description: page.description,
+        inLanguage: "en",
+        isPartOf: { "@id": `${SITE_ORIGIN}/#website` },
+        mainEntity: { "@id": `${url}#app` },
+      },
+      {
+        "@type": "WebApplication",
+        "@id": `${url}#app`,
+        name: "convt video file size calculator",
+        url,
+        applicationCategory: "MultimediaApplication",
+        operatingSystem: page.operatingSystem,
+        browserRequirements: "Requires JavaScript.",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        publisher: { "@id": `${SITE_ORIGIN}/#organization` },
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${url}#faq`,
+        mainEntity: videoSizeCalculatorFaq.map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: SITE_NAME, item: `${SITE_ORIGIN}/` },
+          { "@type": "ListItem", position: 2, name: page.heading, item: url },
+        ],
+      },
+      {
+        "@type": "Organization",
+        "@id": `${SITE_ORIGIN}/#organization`,
+        name: SITE_NAME,
+        url: `${SITE_ORIGIN}/`,
+        logo: `${SITE_ORIGIN}/apple-touch-icon.png`,
+      },
+    ],
+  };
+  return {
+    ...tags,
+    scripts: [{ type: "application/ld+json", children: JSON.stringify(structuredData) }],
+  };
+}
