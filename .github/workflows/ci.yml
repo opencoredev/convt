@@ -11,6 +11,9 @@ on:
         required: true
         type: string
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -31,12 +34,17 @@ jobs:
         suite: [core, desktop]
         include:
           - os: Linux
-            runner: tenki-standard-large-8c-16g
+            runner: instabox-large
+            fork_runner: ubuntu-24.04
           - os: macOS
-            runner: tenki-macos-26-medium
+            runner: instabox-macos
+            fork_runner: macos-15
           - os: Windows
             runner: windows-2025
-    runs-on: ${{ matrix.runner }}
+            fork_runner: windows-2025
+    # Fork pull requests fall back to GitHub's runners so strangers can't spend Instabox credits.
+    runs-on: ${{ github.event.pull_request.head.repo.fork && matrix.fork_runner || matrix.runner }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - name: Verify dispatched commit
@@ -98,6 +106,7 @@ jobs:
   windows-gui:
     name: Windows GUI subsystem
     runs-on: windows-2025
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - name: Verify dispatched commit
@@ -117,7 +126,8 @@ jobs:
 
   release-scripts:
     name: Release scripts
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || 'instabox-small' }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - name: Verify dispatched commit
@@ -136,7 +146,8 @@ jobs:
 
   web:
     name: Web
-    runs-on: tenki-standard-medium-4c-8g
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || 'instabox-medium' }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - name: Verify dispatched commit
@@ -170,7 +181,8 @@ jobs:
 
   database:
     name: Database integration tests
-    runs-on: tenki-standard-large-8c-16g
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || 'instabox-large' }}
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
