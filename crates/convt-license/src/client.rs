@@ -32,6 +32,8 @@ const REMOVED: &str = "removed";
 pub struct OnlineProLease {
     started: Instant,
     wall_time: SystemTime,
+    #[cfg(test)]
+    elapsed_override: Option<Duration>,
 }
 
 impl OnlineProLease {
@@ -41,11 +43,16 @@ impl OnlineProLease {
         Self {
             started: Instant::now(),
             wall_time: SystemTime::now(),
+            #[cfg(test)]
+            elapsed_override: None,
         }
     }
 
     pub fn active(self) -> bool {
-        self.started.elapsed() < Self::LIFETIME
+        let elapsed = self.started.elapsed();
+        #[cfg(test)]
+        let elapsed = self.elapsed_override.unwrap_or(elapsed);
+        elapsed < Self::LIFETIME
             && self
                 .wall_time
                 .elapsed()
@@ -707,7 +714,7 @@ mod tests {
             Err(Blocked::State(State::SignInNeeded))
         );
         let mut lease = OnlineProLease::start();
-        lease.started -= Duration::from_secs(240);
+        lease.elapsed_override = Some(Duration::from_secs(240));
         l.set_online_pro(Some(lease));
         assert_eq!(
             l.begin_conversion(),
