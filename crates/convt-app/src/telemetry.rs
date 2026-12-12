@@ -60,6 +60,7 @@ pub fn valid_id(id: &str) -> bool {
 
 pub fn license_state(state: &LicenseState) -> &'static str {
     match state {
+        LicenseState::OnlinePro(_) => "pro",
         LicenseState::Licensed(l) => match l.plan {
             convt_license::Plan::Desktop => "desktop",
             convt_license::Plan::Pro => "pro",

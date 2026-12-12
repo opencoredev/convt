@@ -6,13 +6,22 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:tes
 
 import { currentProKey } from "@convt/billing";
 import type { Db } from "@convt/db";
-import { activeDevices, revokeDevice, revokeOtherSessions } from "@convt/db/queries";
+import {
+  activeDevices,
+  cloudAllowance,
+  revokeDevice,
+  revokeOtherSessions,
+} from "@convt/db/queries";
 import * as t from "@convt/db/schema";
 import { runSeed } from "@convt/db/seed";
 import { base64urlEncode, importSigningKey } from "@convt/license";
 import { eq, sql } from "drizzle-orm";
 
-import { cloudCredentialSeconds, type CloudConfig } from "../../src/server/cloud-credential";
+import {
+  cloudCredentialSeconds,
+  onlineProUserId,
+  type CloudConfig,
+} from "../../src/server/cloud-credential";
 import {
   approveDevice,
   bearer,
@@ -413,6 +422,74 @@ describe("cloud credential", () => {
     const padded = body.replace(/-/g, "+").replace(/_/g, "/");
     return JSON.parse(atob(padded)) as { sub: string; exp: number; aud: string };
   }
+
+  test("online Pro is verified, revocable, and issues neither a key nor a subscription", async () => {
+    const id = await userId(fixture("new"));
+    const token = await signIn(fixture("new"));
+    const other = await userId(fixture("desktop"));
+    const configured = onlineProUserId({ CONVT_ONLINE_PRO_USER_ID: id });
+    expect(configured).toBe(id);
+    expect(onlineProUserId({ CONVT_ONLINE_PRO_USER_ID: `${id},${other}` })).toBeUndefined();
+    const now = new Date();
+    const renew = async (grant?: string) =>
+      (await renewDevice(web, proKey, token, {}, nextIp(), now, undefined, grant)).body;
+    const cloud = (grant?: string) =>
+      deviceCloudCredential(web, config, token, nextIp(), now, grant);
+    const baseline = await renew();
+    expect(await renew(other)).toEqual(baseline);
+    expect((await cloud(other)).status).toBe(403);
+    expect(await renew(configured)).toEqual({
+      ...baseline,
+      key: null,
+      desktop_key: null,
+      access: { kind: "pro", online_only: true },
+    });
+    const active = await cloud(configured);
+    expect(active.status).toBe(200);
+    expect((await claimsOf(active.body.token as string, config.secret)).sub).toBe(id);
+    expect(await cloudAllowance(web, id, "pro", configured)).toMatchObject({
+      allowed: true,
+      state: "online_pro",
+      limit: 50_000_000_000,
+    });
+    expect((await cloudAllowance(web, id, "api", configured)).allowed).toBe(false);
+    expect(await renew()).toEqual(baseline);
+    expect((await cloud()).status).toBe(403);
+    await h.owner.update(t.users).set({ emailVerified: false }).where(eq(t.users.id, id));
+    try {
+      expect(await renew(configured)).toEqual(baseline);
+      expect((await cloud(configured)).status).toBe(403);
+    } finally {
+      await h.owner.update(t.users).set({ emailVerified: true }).where(eq(t.users.id, id));
+    }
+    const rows = await h.owner.execute(sql`
+      select 1 from subscriptions where user_id=${id}
+      union all select 1 from orders where user_id=${id}
+      union all select 1 from invoices where user_id=${id}
+      union all select 1 from checkouts where user_id=${id}
+      union all select 1 from licenses where user_id=${id}`);
+    expect(rows.rows).toHaveLength(0);
+  });
+
+  test("existing paid Pro still uses its original key and allowance", async () => {
+    const id = await userId(fixture("pro"));
+    const token = await signIn(fixture("pro"));
+    const renew = (grant?: string) =>
+      renewDevice(
+        web,
+        proKey,
+        token,
+        {},
+        nextIp(),
+        new Date(),
+        async () => ({ kind: "pro" }),
+        grant,
+      );
+    const before = await renew();
+    expect(before.body.key).toBeTruthy();
+    expect(await renew(id)).toEqual(before);
+    expect(await cloudAllowance(web, id, "pro", id)).toEqual(await cloudAllowance(web, id, "pro"));
+  });
 
   test("a paid Pro device gets a five-minute credential for its own account", async () => {
     const pro = await userId(fixture("pro"));

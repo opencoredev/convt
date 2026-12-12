@@ -10,7 +10,7 @@
 
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use ed25519_dalek::VerifyingKey;
 
@@ -27,6 +27,38 @@ const KEYRING_SERVICE: &str = "convt";
 /// What the key file holds after a removal the credential store didn't
 /// confirm, so a key still in the store can't come back.
 const REMOVED: &str = "removed";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OnlineProLease {
+    started: Instant,
+    wall_time: SystemTime,
+    #[cfg(test)]
+    elapsed_override: Option<Duration>,
+}
+
+impl OnlineProLease {
+    pub const LIFETIME: Duration = Duration::from_secs(4 * 60);
+
+    pub fn start() -> Self {
+        Self {
+            started: Instant::now(),
+            wall_time: SystemTime::now(),
+            #[cfg(test)]
+            elapsed_override: None,
+        }
+    }
+
+    pub fn active(self) -> bool {
+        let elapsed = self.started.elapsed();
+        #[cfg(test)]
+        let elapsed = self.elapsed_override.unwrap_or(elapsed);
+        elapsed < Self::LIFETIME
+            && self
+                .wall_time
+                .elapsed()
+                .is_ok_and(|age| age < Self::LIFETIME)
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum State {
@@ -45,6 +77,7 @@ pub enum State {
     },
     /// Packaged install needs a signed-in account to start its online trial.
     SignInNeeded,
+    OnlinePro(OnlineProLease),
     Licensed(License),
     /// A valid license whose update window ended before this build was made.
     NotCovered(License),
@@ -52,13 +85,14 @@ pub enum State {
 
 impl State {
     pub fn allows_conversion(&self) -> bool {
-        matches!(
-            self,
+        match self {
+            State::OnlinePro(lease) => lease.active(),
             State::Unrestricted
-                | State::Trial { .. }
-                | State::AccountTrial { .. }
-                | State::Licensed(_)
-        )
+            | State::Trial { .. }
+            | State::AccountTrial { .. }
+            | State::Licensed(_) => true,
+            State::SignInNeeded | State::TrialEnded | State::NotCovered(_) => false,
+        }
     }
 
     /// One line on where this machine stands, for the user.
@@ -73,6 +107,7 @@ impl State {
             State::AccountTrial { days_left: 1, .. } => "Pro trial: last day.".into(),
             State::AccountTrial { days_left, .. } => format!("Pro trial: {days_left} days left."),
             State::SignInNeeded => "Sign in to start your free trial.".into(),
+            State::OnlinePro(_) => "You have convt Pro".into(),
             State::Licensed(l) if l.plan == Plan::Desktop => {
                 format!("Licensed to {} (Desktop), with lifetime updates.", l.email)
             }
@@ -93,6 +128,9 @@ impl State {
                 "Your convt trial has ended. Buy a license at {BUY_URL} to keep converting."
             )),
             State::SignInNeeded => Some("Sign in to start your free trial.".into()),
+            State::OnlinePro(lease) if !lease.active() => {
+                Some("Connect to convt.app and refresh your Pro access.".into())
+            }
             State::NotCovered(license) => Some(format!(
                 "This build is newer than your license covers. Your license covers builds \
                  released up to {}; download one from {DOWNLOAD_URL}, or renew to use this one.",
@@ -314,6 +352,7 @@ pub struct Licensing {
     local_trial_enabled: bool,
     account_trial_ends_on: Option<String>,
     account_trial_ends_at: Option<SystemTime>,
+    online_pro: Option<OnlineProLease>,
 }
 
 impl Licensing {
@@ -329,6 +368,7 @@ impl Licensing {
             local_trial_enabled: true,
             account_trial_ends_on: None,
             account_trial_ends_at: None,
+            online_pro: None,
         }
     }
 
@@ -346,6 +386,14 @@ impl Licensing {
     /// Packaged desktop builds use the account trial; the CLI keeps its local trial.
     pub fn disable_local_trial(&mut self) {
         self.local_trial_enabled = false;
+    }
+
+    pub fn set_online_pro(&mut self, lease: Option<OnlineProLease>) {
+        self.online_pro = lease;
+    }
+
+    pub fn online_pro_expired(&self) -> bool {
+        self.online_pro.is_some_and(|lease| !lease.active())
     }
 
     /// Sets the current account trial returned by convt.app. No key is stored.
@@ -399,11 +447,14 @@ impl Licensing {
         if !self.config.enforce {
             return State::Unrestricted;
         }
-        if let Some(license) = self.license() {
-            return match license.covers_build(&self.config.build_date) {
-                Ok(()) => State::Licensed(license),
-                Err(_) => State::NotCovered(license),
-            };
+        let online = self.online_pro.filter(|lease| lease.active());
+        match (self.license(), online) {
+            (Some(license), _) if license.covers_build(&self.config.build_date).is_ok() => {
+                return State::Licensed(license);
+            }
+            (_, Some(lease)) => return State::OnlinePro(lease),
+            (Some(license), None) => return State::NotCovered(license),
+            (None, None) => {}
         }
         if self.account_trial_ends_at.is_none()
             && let Some(ends_on) = &self.account_trial_ends_on
@@ -638,6 +689,49 @@ mod tests {
                 &self.signing,
             )
         }
+    }
+
+    #[test]
+    fn online_pro_expires_at_conversion_even_without_a_refresh() {
+        let f = Fixture::new();
+        let mut l = f.licensing(true);
+        l.disable_local_trial();
+        let mut lease = OnlineProLease::start();
+        l.set_online_pro(Some(lease));
+        assert_eq!(l.state(), State::OnlinePro(lease));
+        l.begin_conversion().unwrap();
+        assert!(!l.trial_file().unwrap().exists());
+        assert!(!f.dir.path().join("config/license.key").exists());
+        let mut restarted = f.licensing(true);
+        restarted.disable_local_trial();
+        assert_eq!(restarted.state(), State::SignInNeeded);
+
+        lease.wall_time -= Duration::from_secs(240);
+        l.set_online_pro(Some(lease));
+        assert!(!State::OnlinePro(lease).allows_conversion());
+        assert_eq!(
+            l.begin_conversion(),
+            Err(Blocked::State(State::SignInNeeded))
+        );
+        let mut lease = OnlineProLease::start();
+        lease.elapsed_override = Some(Duration::from_secs(240));
+        l.set_online_pro(Some(lease));
+        assert_eq!(
+            l.begin_conversion(),
+            Err(Blocked::State(State::SignInNeeded))
+        );
+    }
+
+    #[test]
+    fn online_pro_does_not_replace_a_paid_license() {
+        let f = Fixture::new();
+        let mut l = f.licensing(true);
+        let license = l.activate(&pro_key(&f, "2027-01-01")).unwrap();
+        l.set_online_pro(Some(OnlineProLease::start()));
+        assert_eq!(l.state(), State::Licensed(license.clone()));
+        l.set_online_pro(None);
+        l.begin_conversion().unwrap();
+        assert_eq!(f.licensing(true).state(), State::Licensed(license));
     }
 
     #[test]

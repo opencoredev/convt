@@ -3,8 +3,18 @@
 // (/api/device/cloud) both get theirs here; the caller checks Pro first.
 // convt-server verifies it in crates/convt-server/src/tokens.rs.
 
+import { isId } from "@convt/license";
+
 /** How long a credential lasts. convt-server refuses anything longer. */
 export const cloudCredentialSeconds = 300;
+
+export function onlineProUserId(env: Record<string, unknown>): string | undefined {
+  const value = env.CONVT_ONLINE_PRO_USER_ID;
+  if (value === undefined) return undefined;
+  if (typeof value === "string" && isId(value, "usr")) return value;
+  console.warn("Ignoring malformed CONVT_ONLINE_PRO_USER_ID");
+  return undefined;
+}
 
 export type CloudConfig =
   | { kind: "configured"; secret: string; baseUrl: string }

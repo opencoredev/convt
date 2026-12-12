@@ -36,3 +36,35 @@ test("annual Pro allowance is monthly and API cap exposes settled plus reserved"
   expect(api.limit).toBeGreaterThan(0);
   expect(api.used).toBeGreaterThan(0);
 });
+
+test("online Pro counts only the account's Pro bytes and open reservations, even after a paid switch", async () => {
+  const { db } = await tdb.open("web");
+  const { client } = await tdb.open("owner");
+  const id = fixtureId("usr", "new");
+  const other = fixtureId("usr", "trial");
+  await client.query(
+    `insert into usage_events (id,user_id,kind,quantity,amount_cents,occurred_at,corrects) values
+      ('use_web',$1,'pro_bytes',100,0,now(),null),
+      ('use_fix',$1,'correction',-20,0,now(),'use_web'),
+      ('use_old_web',$1,'pro_bytes',456,0,now()-interval '2 months',null),
+      ('use_other_web',$2,'pro_bytes',333,0,now(),null)`,
+    [id, other],
+  );
+  await client.query(
+    `insert into cloud_jobs (id,user_id,source,input_format,target_format,reserved_bytes,expires_at) values
+      ('job_web',$1,'web','png','jpeg',120,now()+interval '1 day'),
+      ('job_other_web',$2,'web','png','jpeg',999,now()+interval '1 day'),
+      ('job_api',$1,'api','png','jpeg',777,now()+interval '1 day')`,
+    [id, other],
+  );
+  expect((await cloudAllowance(db, other, "pro", id)).allowed).toBe(false);
+  const usage = { allowed: true, used: 80, reserved: 120, limit: 50_000_000_000 };
+  expect(await cloudAllowance(db, id, "pro", id)).toMatchObject({ ...usage, state: "online_pro" });
+  expect((await cloudAllowance(db, id, "pro")).allowed).toBe(false);
+  await client.query(
+    `insert into subscriptions (id,user_id,email,kind,interval,status,provider_subscription_id,current_period_start,current_period_end)
+      select 'sub_switch',id,email,'pro','month','active','paid_switch',now(),now()+interval '1 month' from users where id=$1`,
+    [id],
+  );
+  expect(await cloudAllowance(db, id, "pro")).toMatchObject({ ...usage, state: "active" });
+});

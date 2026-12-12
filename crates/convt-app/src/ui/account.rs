@@ -40,6 +40,12 @@ fn on_app(
 pub fn section(app: &Entity<AppState>, p: &Palette, cx: &App) -> Div {
     let state = app.read(cx);
     let account = &state.account;
+    let note = if account.checking_online_pro() {
+        "convt checks online Pro access every three minutes while you're signed in. \
+         It sends this computer's sign-in token and the app version, never your files."
+    } else {
+        REFRESH_NOTE
+    };
     let body = div().flex().flex_col().gap(px(10.));
     let body = match (&account.sign_in, account.masked_email()) {
         (SignIn::Waiting, _) => body
@@ -172,9 +178,9 @@ pub fn section(app: &Entity<AppState>, p: &Palette, cx: &App) -> Div {
             div()
                 .id("refresh-note")
                 .test_support()
-                .aria_label(REFRESH_NOTE)
+                .aria_label(note)
                 .pt(px(space::SM))
                 .px(px(2.))
-                .child(styled(size::CAPTION, p.tertiary).child(REFRESH_NOTE)),
+                .child(styled(size::CAPTION, p.tertiary).child(note)),
         )
 }

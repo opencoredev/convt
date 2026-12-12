@@ -2,7 +2,7 @@ import { cloudAllowance, createApiKey, revokeApiKey } from "@convt/db/queries";
 import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
 
-import { cloudConfig, mintCloudCredential } from "./cloud-credential";
+import { cloudConfig, mintCloudCredential, onlineProUserId } from "./cloud-credential";
 import { authed } from "./session";
 
 export const addApiKey = createServerFn({ method: "POST" })
@@ -28,13 +28,13 @@ export const fetchApiSpend = createServerFn({ method: "GET" })
 export const fetchCloudAccess = createServerFn({ method: "GET" })
   .middleware([authed])
   .handler(async ({ context: { db, userId } }) => ({
-    ...(await cloudAllowance(db, userId, "pro")),
+    ...(await cloudAllowance(db, userId, "pro", onlineProUserId(env))),
     configured: cloudConfig(env).kind === "configured",
   }));
 export const fetchCloudCredential = createServerFn({ method: "POST" })
   .middleware([authed])
   .handler(async ({ context: { db, userId } }) => {
-    if (!(await cloudAllowance(db, userId, "pro")).allowed)
+    if (!(await cloudAllowance(db, userId, "pro", onlineProUserId(env))).allowed)
       throw new Error("Cloud conversion requires an active paid Pro subscription.");
     const config = cloudConfig(env);
     if (config.kind === "missing") throw new Error("Cloud conversion is not configured yet.");

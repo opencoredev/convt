@@ -3,9 +3,12 @@
 // nonce cookie that later releases the key on the success page.
 
 import type { CatalogProduct } from "@convt/billing/rpc";
+import { hasOnlinePro } from "@convt/db/queries";
+import { env } from "cloudflare:workers";
 
 import { billing, allowCheckout, checkoutCookie, productForPro } from "./billing";
 import { createAuth } from "./auth";
+import { onlineProUserId } from "./cloud-credential";
 import { proTrialEntry } from "./pro-trial";
 import { requestContext } from "./context";
 
@@ -46,6 +49,8 @@ export async function startCheckout(
       const back = `/checkout/pro?interval=${p === "pro_year" ? "year" : "month"}${fromApp ? "&from=app" : ""}`;
       return to(`/sign-in?redirect=${encodeURIComponent(back)}`);
     }
+    if (await hasOnlinePro(scope.db, user.id, onlineProUserId(env)))
+      return to("/dashboard/api/convert");
     // Only a trial: billing would otherwise sell a paid subscription to an
     // account that already used its trial.
     const entry = proTrialEntry(await billing().currentProAccess(user.id));

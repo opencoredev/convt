@@ -1466,7 +1466,7 @@ fn trial_card(
 ) -> Option<impl IntoElement + use<>> {
     let start_trial = can_start_trial && !state.allows_conversion();
     let (title, left, used, ended, link) = match state {
-        State::Unrestricted | State::Licensed(_) => return None,
+        State::Unrestricted | State::Licensed(_) | State::OnlinePro(_) => return None,
         _ if start_trial => (
             "Pro trial",
             format!("{TRIAL_DAYS} days"),

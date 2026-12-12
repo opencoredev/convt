@@ -144,6 +144,27 @@ pub async fn create_with(
     idempotency: Option<&Idempotency>,
     features: Features,
 ) -> Result<Created, ApiError> {
+    static ONLINE_PRO: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    let grant = ONLINE_PRO.get_or_init(|| {
+        std::env::var("CONVT_ONLINE_PRO_USER_ID").ok().filter(|id| {
+            let valid = crate::ids::valid_user_id(id);
+            if !valid {
+                tracing::warn!("Ignoring malformed CONVT_ONLINE_PRO_USER_ID");
+            }
+            valid
+        })
+    });
+    reserve(pool, who, data, idempotency, features, grant.as_deref()).await
+}
+
+pub(crate) async fn reserve(
+    pool: &PgPool,
+    who: &Principal,
+    data: &CreateJob,
+    idempotency: Option<&Idempotency>,
+    features: Features,
+    online_pro_user: Option<&str>,
+) -> Result<Created, ApiError> {
     let policy = crate::net_guard::Policy::from_env();
     match (&data.source_url, data.input_bytes) {
         (Some(_), Some(_)) => {
@@ -276,22 +297,33 @@ pub async fn create_with(
     // P7 cap edits lock this same row. Pro allowance is a UTC calendar month,
     // including annual subscriptions. API billing follows its provider period.
     let kind = if who.key_id.is_some() { "api" } else { "pro" };
-    let sub = sqlx::query_as!(Subscription, r#"select id, case when kind='pro' then (date_trunc('month',now() at time zone 'UTC') at time zone 'UTC') else coalesce(current_period_start,(date_trunc('month',now() at time zone 'UTC') at time zone 'UTC')) end as "period!", spend_cap_cents from subscriptions where user_id=$1 and kind=$2 and status='active' and (ended_at is null or ended_at>now()) and (current_period_start is null or current_period_start<=now()) and (current_period_end>now() or (kind='api' and current_period_end is null)) and (kind='pro' or card_seen_at is not null) order by created_at desc limit 1 for update"#, &who.user_id, kind).fetch_optional(&mut *tx).await?.ok_or_else(|| ApiError::forbidden("not_enrolled", "An active paid subscription is required."))?;
-    let settled: i64 = sqlx::query_scalar!(r#"select coalesce(sum(case when $3='api' then e.amount_cents else e.quantity end),0)::bigint as "value!" from usage_events e left join usage_events original on original.id=e.corrects where (e.subscription_id=$1 or ($3='pro' and e.subscription_id in (select s.id from subscriptions s where s.user_id=$4 and s.kind='pro'))) and e.occurred_at >= $2 and (e.kind=case when $3='api' then 'api_conversion' else 'pro_bytes' end or (e.kind='correction' and original.kind=case when $3='api' then 'api_conversion' else 'pro_bytes' end))"#, &sub.id, sub.period, kind, &who.user_id).fetch_one(&mut *tx).await?;
+    let sub = sqlx::query_as!(Subscription, r#"select id, case when kind='pro' then (date_trunc('month',now() at time zone 'UTC') at time zone 'UTC') else coalesce(current_period_start,(date_trunc('month',now() at time zone 'UTC') at time zone 'UTC')) end as "period!", spend_cap_cents from subscriptions where user_id=$1 and kind=$2 and status='active' and (ended_at is null or ended_at>now()) and (current_period_start is null or current_period_start<=now()) and (current_period_end>now() or (kind='api' and current_period_end is null)) and (kind='pro' or card_seen_at is not null) order by created_at desc limit 1 for update"#, &who.user_id, kind).fetch_optional(&mut *tx).await?;
+    let not_enrolled =
+        || ApiError::forbidden("not_enrolled", "An active paid subscription is required.");
+    let (subscription_id, period, cap) = if let Some(sub) = sub {
+        let cap = if kind == "api" {
+            i64::from(sub.spend_cap_cents.unwrap_or(0))
+        } else {
+            PRO_MONTH_BYTES
+        };
+        (Some(sub.id), sub.period, cap)
+    } else if kind == "pro" && online_pro_user == Some(who.user_id.as_str()) {
+        let period = sqlx::query_scalar!(r#"select (date_trunc('month',now() at time zone 'UTC') at time zone 'UTC') as "period!" from users where id=$1 and email_verified"#, &who.user_id)
+            .fetch_optional(&mut *tx).await?.ok_or_else(not_enrolled)?;
+        (None, period, PRO_MONTH_BYTES)
+    } else {
+        return Err(not_enrolled());
+    };
+    let settled: i64 = sqlx::query_scalar!(r#"select coalesce(sum(case when $3='api' then e.amount_cents else e.quantity end),0)::bigint as "value!" from usage_events e left join usage_events original on original.id=e.corrects where (e.subscription_id=$1 or ($3='pro' and ((e.subscription_id is null and e.user_id=$4) or e.subscription_id in (select s.id from subscriptions s where s.user_id=$4 and s.kind='pro')))) and e.occurred_at >= $2 and (e.kind=case when $3='api' then 'api_conversion' else 'pro_bytes' end or (e.kind='correction' and original.kind=case when $3='api' then 'api_conversion' else 'pro_bytes' end))"#, subscription_id.as_deref(), period, kind, &who.user_id).fetch_one(&mut *tx).await?;
     // Open commitments survive cap edits and period rollover. Pro is one allowance
     // per account: usage and reservations count across all of its Pro rows
     // (a subscription and prepaid Desktop + Cloud years), under the user lock above.
-    let reserved: i64 = sqlx::query_scalar!(r#"select coalesce(sum(case when $2='api' then reserved_cents else reserved_bytes end),0)::bigint as "value!" from cloud_jobs where (subscription_id=$1 or ($2='pro' and subscription_id in (select s.id from subscriptions s where s.user_id=$3 and s.kind='pro'))) and reservation='open'"#, &sub.id, kind, &who.user_id).fetch_one(&mut *tx).await?;
+    let reserved: i64 = sqlx::query_scalar!(r#"select coalesce(sum(case when $2='api' then reserved_cents else reserved_bytes end),0)::bigint as "value!" from cloud_jobs where (subscription_id=$1 or ($2='pro' and ((subscription_id is null and user_id=$3 and source='web') or subscription_id in (select s.id from subscriptions s where s.user_id=$3 and s.kind='pro')))) and reservation='open'"#, subscription_id.as_deref(), kind, &who.user_id).fetch_one(&mut *tx).await?;
     let input_bytes = data.input_bytes.unwrap_or(0);
     let charge = if kind == "api" {
         i64::from(API_CENTS)
     } else {
         input_bytes
-    };
-    let cap = if kind == "api" {
-        i64::from(sub.spend_cap_cents.unwrap_or(0))
-    } else {
-        PRO_MONTH_BYTES
     };
     if settled + reserved + charge > cap {
         return Err(ApiError::forbidden(
@@ -307,7 +339,7 @@ pub async fn create_with(
     } else {
         ("created", format!("{id}/upload"))
     };
-    let job = sqlx::query_as!(Job, r#"insert into cloud_jobs (id,user_id,source,api_key_id,subscription_id,quota_period_start,input_format,target_format,options,input_key,input_bytes,reserved_bytes,reserved_cents,expires_at,status,queued_at,source_url,webhook_url,idempotency_key,request_hash) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,now()+interval '24 hours',$14,case when $14='queued' then now() end,$15,$16,$17,$18) returning id,user_id,source,api_key_id,subscription_id,quota_period_start,status,input_format,target_format,options as "options: _",input_key,input_bytes,output_keys as "output_keys: _",attempt,max_attempts,lease_owner,lease_expires_at,reserved_bytes,reserved_cents,reservation,error_code,expires_at,created_at,source_url,webhook_url"#, &id, &who.user_id, who.source(), who.key_id.as_deref(), &sub.id, sub.period, &data.input_format, &data.target_format, sqlx::types::Json(&data.options) as _, input_key, data.input_bytes, if kind=="pro" {input_bytes} else {0}, if kind=="api" {API_CENTS} else {0}, status, data.source_url.as_deref(), data.webhook_url.as_deref(), idempotency.map(|i| i.key.as_str()), idempotency.map(|i| i.request_hash.as_str())).fetch_one(&mut *tx).await?;
+    let job = sqlx::query_as!(Job, r#"insert into cloud_jobs (id,user_id,source,api_key_id,subscription_id,quota_period_start,input_format,target_format,options,input_key,input_bytes,reserved_bytes,reserved_cents,expires_at,status,queued_at,source_url,webhook_url,idempotency_key,request_hash) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,now()+interval '24 hours',$14,case when $14='queued' then now() end,$15,$16,$17,$18) returning id,user_id,source,api_key_id,subscription_id,quota_period_start,status,input_format,target_format,options as "options: _",input_key,input_bytes,output_keys as "output_keys: _",attempt,max_attempts,lease_owner,lease_expires_at,reserved_bytes,reserved_cents,reservation,error_code,expires_at,created_at,source_url,webhook_url"#, &id, &who.user_id, who.source(), who.key_id.as_deref(), subscription_id.as_deref(), period, &data.input_format, &data.target_format, sqlx::types::Json(&data.options) as _, input_key, data.input_bytes, if kind=="pro" {input_bytes} else {0}, if kind=="api" {API_CENTS} else {0}, status, data.source_url.as_deref(), data.webhook_url.as_deref(), idempotency.map(|i| i.key.as_str()), idempotency.map(|i| i.request_hash.as_str())).fetch_one(&mut *tx).await?;
     tx.commit().await?;
     Ok(Created {
         job,
