@@ -517,6 +517,7 @@ impl SettingsView {
         )
         .into_any_element();
         let telemetry_save_error = state.telemetry_save_error.clone();
+        let online_pro = state.account.checking_online_pro();
         let mut telemetry_rows = vec![
             theme::row(
                 "Share usage statistics",
@@ -668,7 +669,11 @@ impl SettingsView {
                 theme::group(super::update::settings_rows(&self.app, p, cx), p),
                 p,
             ))
-            .child(section("What reaches the network", network(p), p))
+            .child(section(
+                "What reaches the network",
+                network(p, online_pro),
+                p,
+            ))
             .child(section(
                 "Usage statistics",
                 theme::group(telemetry_rows, p),
@@ -1500,6 +1505,11 @@ impl SettingsView {
                 Tone::Green,
                 "Every feature works during your Pro trial.".to_string(),
             ),
+            State::OnlinePro(_) => (
+                IconName::CircleCheck,
+                Tone::Green,
+                "Stay signed in and online to keep converting.".to_string(),
+            ),
             State::SignInNeeded => (
                 IconName::TriangleAlert,
                 Tone::Error,
@@ -1876,7 +1886,7 @@ pub(super) const NETWORK_LINES: [(&str, &str); 3] = [
     ),
 ];
 
-fn network(p: &Palette) -> Div {
+fn network(p: &Palette, online_pro: bool) -> Div {
     let glyphs = [
         IconName::RefreshCw,
         IconName::CircleUser,
@@ -1887,6 +1897,11 @@ fn network(p: &Palette) -> Div {
             .iter()
             .zip(glyphs)
             .map(|(&(id, line), glyph)| {
+                let line = if online_pro && id == "network-refresh" {
+                    "License refresh: every three minutes while you're signed in to verify online Pro access."
+                } else {
+                    line
+                };
                 div()
                     .flex()
                     .items_start()

@@ -4,6 +4,11 @@
 
 const ALPHABET: &[u8; 32] = b"0123456789abcdefghjkmnpqrstvwxyz";
 
+pub(crate) fn valid_user_id(id: &str) -> bool {
+    id.strip_prefix("usr_")
+        .is_some_and(|s| s.len() == 26 && s.bytes().all(|b| ALPHABET.contains(&b)))
+}
+
 pub fn encode_id128(bytes: [u8; 16]) -> String {
     let mut n = u128::from_be_bytes(bytes);
     let mut out = [0u8; 26];
@@ -36,6 +41,16 @@ mod tests {
                 .unwrap();
             assert_eq!(encode_id128(bytes), case["encoded"], "{}", case["name"]);
         }
+    }
+
+    #[test]
+    fn online_pro_requires_one_exact_user_id() {
+        let id = new_id("usr");
+        assert!(valid_user_id(&id));
+        assert!(!valid_user_id(&new_id("job")));
+        assert!(!valid_user_id(&format!("{id}\n")));
+        assert!(!valid_user_id(&format!("{id},{id}")));
+        assert!(!valid_user_id("usr_iiiiiiiiiiiiiiiiiiiiiiiiii"));
     }
 
     #[test]

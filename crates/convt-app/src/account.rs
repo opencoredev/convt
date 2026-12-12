@@ -12,17 +12,18 @@
 //! runs), and when the user clicks Refresh license. A key
 //! that comes back is stored without asking, but only when it covers newer
 //! builds than the stored one ([`Licensing::offer_key`]). Offline, or when
-//! the subscription lapsed, the stored key stays.
+//! the subscription lapsed, the stored key stays. Online-only Pro instead
+//! requires a fresh account response every few minutes and never stores a key.
 //!
 //! [`Licensing::offer_key`]: convt_license::client::Licensing::offer_key
 
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use convt_license::account::{
     Access as RemoteAccess, Api, ApiError, LicenseReply, Pending, Session,
 };
-use convt_license::client::{ActivateError, Renewed, today};
+use convt_license::client::{ActivateError, OnlineProLease, Renewed, today};
 use convt_license::date;
 use gpui_kit::{Context, Task};
 
@@ -31,6 +32,7 @@ use crate::request::AuthReply;
 use crate::settings::TrialCache;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+const ONLINE_PRO_REFRESH: Duration = Duration::from_secs(3 * 60);
 
 /// How long to wait before asking again while the trial checkout is open.
 /// Most checkouts finish within a minute, so the first minute asks every 2 s
@@ -146,7 +148,7 @@ pub enum Provider {
 /// license refresh. `None` on [`Account::access`] until one has answered.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Access {
-    /// Paid Pro; its key is stored like any other.
+    /// Pro cloud access. Local conversion requires a key or a current online lease.
     Pro,
     /// A Pro trial through Polar. Conversions work through this UTC day
     /// (`YYYY-MM-DD`). No key is signed for a trial.
@@ -191,6 +193,7 @@ pub struct Account {
     identity_attempted: bool,
     _sign_in_task: Option<Task<()>>,
     _refresh_task: Option<Task<()>>,
+    online_check: Option<Task<()>>,
 }
 
 impl Account {
@@ -211,6 +214,7 @@ impl Account {
             identity_attempted: false,
             _sign_in_task: None,
             _refresh_task: None,
+            online_check: None,
         }
     }
 
@@ -227,6 +231,10 @@ impl Account {
     /// windows offer Start free trial after onboarding too.
     pub fn can_start_trial(&self) -> bool {
         self.session.is_some() && matches!(self.access, Some(Access::CanStartTrial { .. }))
+    }
+
+    pub fn checking_online_pro(&self) -> bool {
+        self.online_check.is_some()
     }
 
     /// The site this build signs in to.
@@ -450,20 +458,14 @@ impl AppState {
                 .map_err(|e| format!("Signed in, but the sign-in couldn't be saved: {e}"))
         }) {
             Ok(session) => {
-                if self
-                    .account
-                    .session
-                    .as_ref()
-                    .is_some_and(|old| old.user_id.is_none() || old.user_id != session.user_id)
+                if self.account.checking_online_pro()
+                    || self
+                        .account
+                        .session
+                        .as_ref()
+                        .is_some_and(|old| old.user_id.is_none() || old.user_id != session.user_id)
                 {
-                    self.account._refresh_task = None;
-                    self.account.refresh = Refresh::Idle;
-                    self.account.access = None;
-                    self.account.awaiting_trial = false;
-                    self.account.trial_poll_started = None;
-                    self.licensing.set_account_trial(None);
-                    self.update_settings(|s| s.trial_cache = None, cx);
-                    self.license = self.licensing.state();
+                    self.clear_account_access(cx);
                 }
                 self.account.session = Some(session);
                 self.account.identity_attempted = false;
@@ -477,6 +479,19 @@ impl AppState {
         cx.notify();
     }
 
+    fn clear_account_access(&mut self, cx: &mut Context<Self>) {
+        self.account.access = None;
+        self.account.refresh = Refresh::Idle;
+        self.account._refresh_task = None;
+        self.account.online_check = None;
+        self.licensing.set_online_pro(None);
+        self.account.awaiting_trial = false;
+        self.account.trial_poll_started = None;
+        self.update_settings(|s| s.trial_cache = None, cx);
+        self.licensing.set_account_trial(None);
+        self.license = self.licensing.state();
+    }
+
     /// Forgets a sign-in convt.app says was revoked, as from the dashboard:
     /// the token, the account's access and its trial. A refresh still
     /// running for it is dropped, so its answer can't bring them back or
@@ -488,14 +503,7 @@ impl AppState {
         self.account.session = None;
         self.account.identity_attempted = false;
         self.sync_telemetry_identity(cx);
-        self.account.access = None;
-        self.account.refresh = Refresh::Idle;
-        self.account._refresh_task = None;
-        self.account.awaiting_trial = false;
-        self.account.trial_poll_started = None;
-        self.update_settings(|s| s.trial_cache = None, cx);
-        self.licensing.set_account_trial(None);
-        self.license = self.licensing.state();
+        self.clear_account_access(cx);
     }
 
     /// Signs this computer out: forgets the token here and revokes it on
@@ -512,16 +520,9 @@ impl AppState {
         }
         self.account.sign_in = SignIn::Idle;
         self.account.identity_attempted = false;
-        self.account.refresh = Refresh::Idle;
         self.account.notice = Some("Signed out. The license on this computer stays.".into());
         self.sync_telemetry_identity(cx);
-        self.account._refresh_task = None;
-        self.account.awaiting_trial = false;
-        self.account.trial_poll_started = None;
-        self.update_settings(|s| s.trial_cache = None, cx);
-        self.licensing.set_account_trial(None);
-        self.account.access = None;
-        self.license = self.licensing.state();
+        self.clear_account_access(cx);
         // Best effort: the dashboard can sign this computer out too.
         let api = self.account.api.clone();
         self.account._sign_in_task = Some(background(
@@ -574,37 +575,71 @@ impl AppState {
         }
         let today = date::from_days(today());
         self.account.identity_attempted = true;
-        self.update_settings(|s| s.license_checked = Some(today), cx);
+        if !self.account.checking_online_pro()
+            || self.settings.license_checked.as_deref() != Some(today.as_str())
+        {
+            self.update_settings(|s| s.license_checked = Some(today), cx);
+        }
         self.account.notice = None;
         self.account.refresh = Refresh::Running;
         if self.account.awaiting_trial {
             self.account.trial_checked_at = Some(Instant::now());
         }
         let api = self.account.api.clone();
+        let lease = OnlineProLease::start();
         self.account._refresh_task = Some(background(
             cx,
             move || api.current_key(&token, VERSION),
-            |state, result, cx| state.renewed(result, cx),
+            move |state, result, cx| state.renewed(result, lease, cx),
         ));
         cx.notify();
     }
 
-    fn renewed(&mut self, result: Result<LicenseReply, ApiError>, cx: &mut Context<Self>) {
+    fn schedule_online_check(&mut self, cx: &mut Context<Self>) {
+        self.account.online_check = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(ONLINE_PRO_REFRESH).await;
+            if this.update(cx, |s, cx| s.refresh_license(cx)).is_err() {
+                return;
+            }
+            cx.background_executor()
+                .timer(OnlineProLease::LIFETIME - ONLINE_PRO_REFRESH)
+                .await;
+            let _ = this.update(cx, |s, cx| {
+                s.licensing.set_online_pro(None);
+                s.account.access = None;
+                s.license = s.licensing.state();
+                cx.notify();
+            });
+        }));
+    }
+
+    fn renewed(
+        &mut self,
+        result: Result<LicenseReply, ApiError>,
+        lease: OnlineProLease,
+        cx: &mut Context<Self>,
+    ) {
         self.observe_trial(cx);
         let kept = "The license on this computer stays as it is.";
         let rate_limited = matches!(&result, Err(ApiError::RateLimited));
+        let was_online = self.account.online_check.take().is_some();
+        if was_online {
+            self.licensing.set_online_pro(None);
+            self.account.access = None;
+        }
         self.account.refresh = match result {
             Ok(reply) => {
                 if let Some(user_id) = &reply.user_id
                     && let Some(session) = &mut self.account.session
+                    && (!was_online || session.user_id.as_ref() != Some(user_id))
                 {
                     session.user_id = Some(user_id.clone());
                     let _ = self.licensing.save_session(session);
                 }
                 self.sync_telemetry_identity(cx);
-                let remote_access = reply.access.clone();
+                let remote_access = reply.access;
                 self.account.access = remote_access.clone().map(|access| match access {
-                    RemoteAccess::Pro => Access::Pro,
+                    RemoteAccess::Pro { .. } => Access::Pro,
                     RemoteAccess::Trial { ends_on, .. } => Access::Trial { ends_on },
                     RemoteAccess::CanStartTrial { checkout_url } => {
                         Access::CanStartTrial { checkout_url }
@@ -631,7 +666,9 @@ impl AppState {
                             .set_account_trial_exact(Some(ends_on), ends_at);
                     }
                     Some(Access::Pro | Access::CanStartTrial { .. } | Access::Lapsed) | None => {
-                        self.update_settings(|s| s.trial_cache = None, cx);
+                        if !was_online || self.settings.trial_cache.is_some() {
+                            self.update_settings(|s| s.trial_cache = None, cx);
+                        }
                         self.licensing.set_account_trial(None);
                     }
                 }
@@ -643,6 +680,17 @@ impl AppState {
                 {
                     self.account.awaiting_trial = false;
                     self.account.trial_poll_started = None;
+                }
+                if matches!(remote_access, Some(RemoteAccess::Pro { online_only: true })) {
+                    self.schedule_online_check(cx);
+                    self.account.refresh = if lease.active() {
+                        self.licensing.set_online_pro(Some(lease));
+                        Refresh::Done("Pro is active while you're online.".into())
+                    } else {
+                        self.account.access = None;
+                        Refresh::Failed("Pro access expired. Refresh your license.".into())
+                    };
+                    return self.after_refresh(cx, rate_limited);
                 }
                 // The account's Desktop key first: a Desktop or Desktop + Cloud buyer
                 // who only signed in gets a working license without pasting a key.
@@ -701,8 +749,16 @@ impl AppState {
                     "This computer was signed out of convt.app. Sign in again to keep Pro renewing. {kept}"
                 ))
             }
+            Err(e) if was_online => {
+                self.schedule_online_check(cx);
+                Refresh::Failed(format!("Couldn't verify online Pro access. {e}"))
+            }
             Err(e) => Refresh::Failed(format!("Couldn't refresh the license. {e} {kept}")),
         };
+        self.after_refresh(cx, rate_limited);
+    }
+
+    fn after_refresh(&mut self, cx: &mut Context<Self>, rate_limited: bool) {
         if self.account.awaiting_trial
             && self
                 .account

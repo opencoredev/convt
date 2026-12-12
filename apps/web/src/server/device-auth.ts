@@ -21,7 +21,7 @@
 // Revoking a device on the dashboard (revokeDevice) makes its token answer 401.
 
 import { schema as t, consumeSendBucket, type Db } from "@convt/db";
-import { cloudAllowance, currentDesktopKey } from "@convt/db/queries";
+import { cloudAllowance, currentDesktopKey, hasOnlinePro } from "@convt/db/queries";
 import { base64urlEncode, newId, randomBytes } from "@convt/license";
 import { and, eq, isNull, sql } from "drizzle-orm";
 
@@ -264,6 +264,7 @@ export async function renewDevice(
   ip: string,
   now: Date,
   proAccess: ProAccessSource = async () => ({ kind: "lapsed" }),
+  configuredUserId?: string,
 ): Promise<DeviceResponse> {
   const byIp = await consumeSendBucket(db, `device-renew:ip:${ip}`, hourMs, now);
   if (byIp > deviceLimits.renewPerIp) return json(429, { error: "rate_limited" });
@@ -283,6 +284,8 @@ export async function renewDevice(
     .where(eq(t.devices.id, device.id));
   const current = await proKey(device.userId);
   const access = await proAccess(device.userId);
+  const onlineOnly =
+    !current && access.kind !== "pro" && (await hasOnlinePro(db, device.userId, configuredUserId));
   return json(200, {
     key: current?.key ?? null,
     user_id: device.userId,
@@ -290,8 +293,9 @@ export async function renewDevice(
     // The lifetime Desktop key, in a field of its own: builds up to 0.5.0 read only
     // `key` and refuse a non-Pro key there, and ignore fields they don't know.
     desktop_key: await currentDesktopKey(db, device.userId),
-    access:
-      access.kind === "trial"
+    access: onlineOnly
+      ? { kind: "pro", online_only: true }
+      : access.kind === "trial"
         ? { kind: access.kind, ends_on: access.endsOn, ends_at: access.endsAt }
         : access.kind === "can_start_trial"
           ? { kind: access.kind, checkout_url: access.checkoutUrl }
@@ -306,6 +310,7 @@ export async function deviceCloudCredential(
   token: string | null,
   ip: string,
   now: Date,
+  configuredUserId?: string,
 ): Promise<DeviceResponse> {
   const byIp = await consumeSendBucket(db, `device-cloud:ip:${ip}`, hourMs, now);
   if (byIp > deviceLimits.cloudPerIp) return json(429, { error: "rate_limited" });
@@ -314,7 +319,7 @@ export async function deviceCloudCredential(
   if (!device) return json(401, { error: "signed_out" });
   const byDevice = await consumeSendBucket(db, `device-cloud:dev:${device.id}`, hourMs, now);
   if (byDevice > deviceLimits.cloudPerDevice) return json(429, { error: "rate_limited" });
-  if (!(await cloudAllowance(db, device.userId, "pro")).allowed)
+  if (!(await cloudAllowance(db, device.userId, "pro", configuredUserId)).allowed)
     return json(403, { error: "not_pro" });
   if (config.kind === "missing") return json(503, { error: "not_configured" });
   const credential = await mintCloudCredential({ config, userId: device.userId, now });

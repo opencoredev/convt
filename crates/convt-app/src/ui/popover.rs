@@ -387,6 +387,7 @@ fn license_line(state: &State) -> Option<String> {
         State::SignInNeeded => Some("Sign in to start trial".into()),
         State::TrialEnded => Some("Trial ended".into()),
         State::Licensed(_) => Some("Licensed".into()),
+        State::OnlinePro(_) => Some("Pro · online".into()),
         State::NotCovered(_) => Some("Updates ended".into()),
     }
 }

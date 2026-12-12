@@ -6581,7 +6581,9 @@ fn a_desktop_and_cloud_buyer_who_only_signs_in_converts_locally_and_in_the_cloud
     // The account has no Pro key, Pro access (its cloud year) and a Desktop key.
     f.api.answer_key(Ok(None));
     f.api
-        .answer_access(Some(convt_license::account::Access::Pro));
+        .answer_access(Some(convt_license::account::Access::Pro {
+            online_only: false,
+        }));
     f.api
         .answer_desktop_key(Some(license_key("bundle-tester", "9999-12-31")));
     cx.update(|cx| f.app.update(cx, |s, cx| s.refresh_license(cx)));
@@ -6598,6 +6600,112 @@ fn a_desktop_and_cloud_buyer_who_only_signs_in_converts_locally_and_in_the_cloud
         assert_eq!(s.cloud_access(), crate::cloud::CloudAccess::Ready);
     });
     assert!(f.dir.path().join("license.key").exists());
+}
+
+#[gpui_kit::test]
+fn online_pro_converts_without_a_key_and_rechecks_before_expiry(cx: &mut TestAppContext) {
+    use convt_license::account::Access as Remote;
+    let f = Fixture::signed_in(cx, None, "test");
+    f.api.answer_key(Ok(None));
+    f.api.answer_access(Some(Remote::Pro { online_only: true }));
+    cx.update(|cx| f.app.update(cx, |s, cx| s.refresh_license(cx)));
+    wait_until(cx, "online access", |cx| {
+        matches!(f.app.read(cx).license, client::State::OnlinePro(_))
+    });
+    let input = f.png("online.png");
+    let webp = format_by_id("webp").unwrap();
+    f.app.update(cx, |s, cx| {
+        assert!(s.settings.trial_cache.is_none());
+        assert_eq!(s.cloud_access(), CloudAccess::Ready);
+        s.convert(&[input], webp, &Options::default(), cx).unwrap();
+    });
+    wait_until(cx, "converted file", |cx| !f.app.read(cx).recent.is_empty());
+    assert_eq!(
+        image::image_dimensions(f.dir.path().join("online.webp")).unwrap(),
+        (4, 4)
+    );
+    assert!(!f.dir.path().join("license.key").exists());
+
+    f.api
+        .answer_access(Some(Remote::Pro { online_only: false }));
+    cx.executor().advance_clock(Duration::from_secs(179));
+    cx.run_until_parked();
+    assert_eq!(f.api.calls().1, 1);
+    cx.executor().advance_clock(Duration::from_secs(2));
+    wait_until(cx, "plain Pro replaces online Pro", |cx| {
+        !f.app.read(cx).license.allows_conversion()
+    });
+    f.app.update(cx, |s, cx| {
+        assert_eq!(s.cloud_access(), CloudAccess::Ready);
+        assert!(
+            s.convert(&[f.png("blocked.png")], webp, &Options::default(), cx)
+                .is_err()
+        );
+    });
+    cx.executor().advance_clock(Duration::from_secs(300));
+    cx.run_until_parked();
+    assert_eq!(f.api.calls().1, 2);
+}
+
+#[gpui_kit::test]
+fn online_pro_stops_on_failure_and_a_revoked_session_stops_renewal(cx: &mut TestAppContext) {
+    use convt_license::account::Access as Remote;
+    let f = Fixture::signed_in(cx, None, "test");
+    f.api.answer_access(Some(Remote::Pro { online_only: true }));
+    f.api.answer_key(Ok(None));
+    cx.update(|cx| f.app.update(cx, |s, cx| s.refresh_license(cx)));
+    wait_until(cx, "online access", |cx| {
+        f.app.read(cx).license.allows_conversion()
+    });
+    f.api.answer_key(Err(ApiError::Offline));
+    cx.executor().advance_clock(Duration::from_secs(181));
+    wait_until(cx, "failed recheck", |cx| {
+        matches!(f.app.read(cx).account.refresh, Refresh::Failed(_))
+    });
+    f.app.update(cx, |s, _| {
+        assert!(s.licensing.begin_conversion().is_err());
+        assert_eq!(s.cloud_access(), CloudAccess::NeedsPro);
+    });
+
+    f.api.answer_key(Ok(None));
+    cx.executor().advance_clock(Duration::from_secs(181));
+    wait_until(cx, "back online", |cx| {
+        f.app.read(cx).license.allows_conversion()
+    });
+    f.api.answer_key(Err(ApiError::SignedOut));
+    cx.executor().advance_clock(Duration::from_secs(181));
+    wait_until(cx, "revoked", |cx| f.app.read(cx).account.session.is_none());
+    f.app.update(cx, |s, _| {
+        assert!(s.licensing.begin_conversion().is_err());
+        assert_eq!(s.cloud_access(), CloudAccess::SignedOut);
+    });
+    cx.executor().advance_clock(Duration::from_secs(300));
+    cx.run_until_parked();
+    assert_eq!(f.api.calls().1, 4);
+}
+
+#[gpui_kit::test]
+fn online_pro_never_persists_keys_or_survives_sign_out(cx: &mut TestAppContext) {
+    use convt_license::account::Access as Remote;
+    let f = Fixture::signed_in(cx, None, "test");
+    f.api.answer_access(Some(Remote::Pro { online_only: true }));
+    f.api.answer_key(Ok(Some(pro_key("test", "2027-10-01"))));
+    f.api
+        .answer_desktop_key(Some(license_key("test", "9999-12-31")));
+    cx.update(|cx| f.app.update(cx, |s, cx| s.refresh_license(cx)));
+    wait_until(cx, "online access", |cx| {
+        matches!(f.app.read(cx).account.refresh, Refresh::Done(_))
+    });
+    assert!(!f.dir.path().join("license.key").exists());
+    f.app.update(cx, |s, cx| {
+        assert!(s.licensing.begin_conversion().is_ok());
+        s.sign_out(cx);
+        assert!(s.licensing.begin_conversion().is_err());
+        assert_eq!(s.cloud_access(), CloudAccess::SignedOut);
+    });
+    cx.executor().advance_clock(Duration::from_secs(300));
+    cx.run_until_parked();
+    assert_eq!(f.api.calls().1, 1);
 }
 
 #[gpui_kit::test]

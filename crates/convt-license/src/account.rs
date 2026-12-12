@@ -234,7 +234,10 @@ pub trait Api: Send + Sync {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Access {
-    Pro,
+    Pro {
+        #[serde(default)]
+        online_only: bool,
+    },
     Trial {
         ends_on: String,
         ends_at: Option<String>,
@@ -502,6 +505,29 @@ mod tests {
     }
 
     #[test]
+    fn only_an_explicit_online_pro_reply_grants_a_lease() {
+        let access = |body| {
+            let (base, got) = serve_once(200, body);
+            let reply = Http::new(&base).current_key("t", "v").unwrap();
+            got.recv().unwrap();
+            reply.access.unwrap()
+        };
+        let paid = access(r#"{"key":null,"access":{"kind":"pro"}}"#);
+        assert_eq!(
+            access(r#"{"key":null,"access":{"kind":"pro","online_only":true}}"#),
+            Access::Pro { online_only: true }
+        );
+        assert_eq!(
+            access(r#"{"key":null,"access":{"kind":"pro","online_only":false}}"#),
+            paid
+        );
+        assert_eq!(
+            access(r#"{"key":null,"access":{"kind":"pro"},"online_only":true}"#),
+            paid
+        );
+    }
+
+    #[test]
     fn exchange_and_renewal_over_http() {
         let (base, got) = serve_once(
             200,
@@ -559,7 +585,7 @@ mod tests {
                 user_id: None,
                 key: None,
                 desktop_key: Some("d.s".into()),
-                access: Some(Access::Pro),
+                access: Some(Access::Pro { online_only: false }),
             })
         );
         let (base, _) = serve_once(401, r#"{"error":"signed_out"}"#);

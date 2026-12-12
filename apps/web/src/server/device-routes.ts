@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 
 import { billing } from "./billing";
-import { cloudConfig } from "./cloud-credential";
+import { cloudConfig, onlineProUserId } from "./cloud-credential";
 import { requestContext } from "./context";
 import {
   bearer,
@@ -51,13 +51,21 @@ export async function handleDevice(
           ipOf(request),
           now,
           (userId) => billing().currentProAccess(userId),
+          onlineProUserId(env),
         ),
       );
     case "sign-out":
       return respond(await signOutDevice(scope.db, token, now));
     case "cloud":
       return respond(
-        await deviceCloudCredential(scope.db, cloudConfig(env), token, ipOf(request), now),
+        await deviceCloudCredential(
+          scope.db,
+          cloudConfig(env),
+          token,
+          ipOf(request),
+          now,
+          onlineProUserId(env),
+        ),
       );
   }
 }

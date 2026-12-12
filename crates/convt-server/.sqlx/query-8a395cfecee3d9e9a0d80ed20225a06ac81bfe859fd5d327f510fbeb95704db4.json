@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select (date_trunc('month',now() at time zone 'UTC') at time zone 'UTC') as \"period!\" from users where id=$1 and email_verified",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "period!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8a395cfecee3d9e9a0d80ed20225a06ac81bfe859fd5d327f510fbeb95704db4"
+}

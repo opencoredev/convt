@@ -320,6 +320,70 @@ async fn annual_pro_has_monthly_bytes_and_rejects_trial_and_oversized_files() {
     db.drop().await;
 }
 #[tokio::test]
+async fn online_pro_reservations_require_a_verified_web_account_and_share_the_paid_limit() {
+    let Some(db) = test_db().await else { return };
+    let user = "usr_00000000000000000000000001";
+    let target = who(user, false);
+    let config = Some(user);
+    let pool = &db.server;
+    let reserve = async |principal: &Principal, bytes: i64, grant: Option<&str>| {
+        jobs::reserve(
+            pool,
+            principal,
+            &data(bytes),
+            None,
+            jobs::Features::ALL,
+            grant,
+        )
+        .await
+    };
+    sqlx::query(
+        "insert into users (id,name,email,email_verified) values ($1,'','online@convt.test',false)",
+    )
+    .bind(user)
+    .execute(&db.owner)
+    .await
+    .unwrap();
+    assert!(reserve(&target, 1, config).await.is_err());
+    sqlx::query("update users set email_verified=true where id=$1")
+        .bind(user)
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    assert!(reserve(&target, 1, Some("usr_other")).await.is_err());
+    assert!(reserve(&who(user, true), 1, config).await.is_err());
+    let job = reserve(&target, 3, config).await.unwrap().job;
+    assert_eq!(job.subscription_id, None);
+    assert_eq!(job.reserved_cents, 0);
+    assert!(reserve(&target, 1, None).await.is_err());
+    sqlx::query("update cloud_jobs set status='queued',queued_at=now() where id=$1")
+        .bind(&job.id)
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    let running = jobs::claim(pool, "worker").await.unwrap().unwrap();
+    assert!(jobs::finish(pool, &running, &[], None).await.unwrap());
+    let settled: (String, i64, i32, Option<String>) = sqlx::query_as(
+        "select kind,quantity,amount_cents,subscription_id from usage_events where job_id=$1",
+    )
+    .bind(&job.id)
+    .fetch_one(&db.owner)
+    .await
+    .unwrap();
+    assert_eq!(settled, ("pro_bytes".into(), 3, 0, None));
+    sqlx::query("insert into usage_events (id,user_id,kind,quantity,amount_cents,occurred_at) values ('use_online',$1,'pro_bytes',49999999995,0,now())").bind(user).execute(&db.owner).await.unwrap();
+    assert!(reserve(&target, 3, config).await.is_err());
+    reserve(&target, 1, config).await.unwrap();
+    assert!(reserve(&target, 2, config).await.is_err());
+    sqlx::query("insert into subscriptions (id,user_id,email,kind,interval,status,provider_subscription_id,current_period_start,current_period_end) values ('paid',$1,'online@convt.test','pro','month','active','paid',now(),now()+interval '1 month')").bind(user).execute(&db.owner).await.unwrap();
+    assert!(reserve(&target, 2, None).await.is_err());
+    let paid = reserve(&target, 1, config).await.unwrap().job;
+    assert_eq!(paid.subscription_id.as_deref(), Some("paid"));
+    assert!(reserve(&target, 1, None).await.is_err());
+    db.drop().await;
+}
+
+#[tokio::test]
 async fn a_desktop_and_cloud_year_shares_the_accounts_monthly_allowance() {
     let Some(db) = test_db().await else { return };
     // A Pro subscriber who also bought Desktop + Cloud: two usable Pro rows.
