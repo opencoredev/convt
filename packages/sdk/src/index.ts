@@ -804,6 +804,7 @@ export class Convt {
     if (body) input = { ...input, input_sha256: await sha256Hex(body, signal) };
     const created = await this.create(input, { signal, idempotencyKey });
     const context = { jobId: created.job.id, idempotencyKey };
+    let job = created.job;
     try {
       if (body && created.upload_url) {
         const uploaded = await fetch(created.upload_url, { method: "PUT", body, signal });
@@ -813,7 +814,7 @@ export class Convt {
             ...context,
           });
       }
-      let job = body ? await this.start(created.job.id, signal) : created.job;
+      if (body) job = await this.start(created.job.id, signal);
       let pause = 500;
       while (true) {
         options.onProgress?.(job);
@@ -843,9 +844,10 @@ export class Convt {
         job = await this.status(job.id, signal);
       }
     } catch (error) {
-      // Billed already: never cancel, just point at the outputs.
-      if (error instanceof ConvtError && error.code === "download_failed" && error.jobId)
-        throw error;
+      // Terminal jobs have already settled their reservation. A redundant
+      // cancel could hide the job error or the recovery details for its links.
+      if (job.status === "succeeded" || job.status === "failed" || job.status === "cancelled")
+        throw withContext(error, context);
       // The caller's own key may be shared by another call, so never cancel its
       // job from here, not even on abort: stop waiting and say how to cancel.
       if (!ownsJob) {
