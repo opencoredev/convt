@@ -51,7 +51,8 @@ function Converter() {
   const inputFormat = formats.find((f) =>
     (f.extensions as readonly string[]).includes(file?.name.split(".").pop()?.toLowerCase() ?? ""),
   );
-  const busy = stage === "uploading" || stage === "queued" || stage === "running";
+  const cancellable = stage === "uploading" || stage === "queued" || stage === "running";
+  const busy = cancellable || stage === "downloading";
   const sizes = sizeControl({ from: inputFormat?.id, to: target });
   function pick(next: Pair) {
     // A size means pixels on one control and lines on the other, so it doesn't carry over.
@@ -93,7 +94,9 @@ function Converter() {
         signal: controller.current.signal,
         onProgress: (j) => {
           setJob(j);
-          setStage(j.status);
+          // The SDK reports success before it fetches the output links.
+          if (j.status === "succeeded") setStage("downloading");
+          else if (j.status === "queued" || j.status === "running") setStage(j.status);
         },
       });
       setResult(converted);
@@ -115,6 +118,7 @@ function Converter() {
   }
   async function retryCancel() {
     if (!pendingCancel) return;
+    setStage("retrying");
     try {
       const credential = await fetchCloudCredential();
       const client = new Convt({ apiKey: credential.token, baseUrl: credential.baseUrl });
@@ -126,9 +130,11 @@ function Converter() {
       } else if (terminal.status === "cancelled" || terminal.status === "failed") {
         setError("Conversion cancelled. Your allowance was released.");
       } else throw new Error("Cancellation is not confirmed yet. Retry shortly.");
+      setStage(terminal.status);
       setPendingCancel(null);
       await router.invalidate();
     } catch (e) {
+      setStage("failed");
       setError(e instanceof Error ? e.message : "Retry cancellation shortly.");
     }
   }
@@ -179,7 +185,7 @@ function Converter() {
             <input
               id="cloud-file"
               type="file"
-              disabled={busy}
+              disabled={busy || !!pendingCancel}
               onChange={(e) => {
                 const next = e.target.files?.[0] ?? null;
                 setFile(next);
@@ -268,7 +274,7 @@ function Converter() {
             >
               {busy ? "Converting…" : "Upload and convert"}
             </PrimaryButton>
-            {busy && (
+            {cancellable && (
               <TextButton tone="danger" onClick={() => controller.current?.abort()}>
                 Cancel conversion
               </TextButton>
@@ -287,7 +293,9 @@ function Converter() {
                   ? "Uploading your file…"
                   : stage === "queued"
                     ? "Your conversion is queued."
-                    : "Converting your file…"}
+                    : stage === "downloading"
+                      ? "Getting your download links…"
+                      : "Converting your file…"}
               </p>
               <p className="mt-1 text-xs text-ink-2">
                 {job
@@ -302,7 +310,12 @@ function Converter() {
             </p>
           )}
           {pendingCancel && (
-            <TextButton tone="danger" className="self-start" onClick={retryCancel}>
+            <TextButton
+              tone="danger"
+              className="self-start"
+              disabled={stage === "retrying"}
+              onClick={retryCancel}
+            >
               Retry cancellation
             </TextButton>
           )}

@@ -330,6 +330,30 @@ test("save streams the output to disk", async () => {
   expect(await readFile(join(dir, "out.png"), "utf8")).toBe("chunk-1chunk-2");
   await rm(dir, { recursive: true });
 });
+for (const status of ["failed", "cancelled"] as const) {
+  test(`a ${status} poll preserves the terminal result without a cancel request`, async () => {
+    const calls: string[] = [];
+    const errorCode = status === "failed" ? "source_fetch_failed" : null;
+    globalThis.fetch = Object.assign(
+      async (input: string | URL | Request) => {
+        const url = String(input);
+        calls.push(url);
+        if (url.endsWith("/v1/jobs")) return Response.json({ job, upload_url: null });
+        if (url.endsWith("/cancel")) return new Response(null, { status: 503 });
+        return Response.json({ ...job, status, error_code: errorCode });
+      },
+      { preconnect: originalFetch.preconnect },
+    );
+    const client = new Convt({ apiKey: "test", baseUrl: "https://api.test", maxRetries: 0 });
+    const conversion = client.convertUrl("https://cdn.example.com/a.svg", { to: "png" });
+    await expect(conversion).rejects.toMatchObject({
+      code: errorCode ?? status,
+      jobId: job.id,
+      idempotencyKey: expect.any(String),
+    });
+    expect(calls.some((url) => url.endsWith("/cancel"))).toBe(false);
+  });
+}
 test("a billed conversion whose links fail keeps its job id and is not cancelled", async () => {
   const calls: string[] = [];
   globalThis.fetch = (async (input: string | URL | Request) => {
