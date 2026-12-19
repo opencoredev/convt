@@ -1,6 +1,6 @@
 {
   "name": "@convt/sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "TypeScript client for the convt cloud file conversion API: images, video, audio, documents and PDFs at $0.01 per conversion.",
   "keywords": [
     "api",
