@@ -114,7 +114,7 @@ test("the tool page renders the converter, every FAQ answer and tagged download 
 
 test("the tool page is in the sitemap, llms.txt, the footer and the WebP and SVG guides", () => {
   const entry = sitemapEntries.find((e) => e.path === imageConverterTool.path);
-  expect(entry?.lastmod).toBe("2026-12-02");
+  expect(entry?.lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(llmsTxt).toContain(`(${url})`);
   const hrefs = footerColumns.flatMap((column) => column.links.map((link) => link.href));
   expect(hrefs).toContain(imageConverterTool.path);

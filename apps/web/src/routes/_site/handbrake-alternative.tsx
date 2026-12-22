@@ -364,7 +364,9 @@ function HandbrakeAlternative() {
               </ul>
               <p>
                 If your job is shrinking or re-encoding video with fine control, none of these
-                apply, and HandBrake is probably still the right tool.
+                apply, and HandBrake is probably still the right tool. To pick a bitrate for an
+                upload limit before you encode, use the{" "}
+                <TextLink href={routes.videoSizeCalculator}>video file size calculator</TextLink>.
               </p>
             </Prose>
           </GuideSection>

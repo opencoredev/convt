@@ -54,6 +54,7 @@ import { Route as SiteGuidesPdfToPngMacWindowsRouteImport } from './routes/_site
 import { Route as SiteGuidesSvgToPngMacRouteImport } from './routes/_site/guides/svg-to-png-mac'
 import { Route as SiteGuidesWebpToPngJpgRouteImport } from './routes/_site/guides/webp-to-png-jpg'
 import { Route as SiteToolsImageConverterRouteImport } from './routes/_site/tools/image-converter'
+import { Route as SiteToolsVideoFileSizeCalculatorRouteImport } from './routes/_site/tools/video-file-size-calculator'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDeviceCloudRouteImport } from './routes/api/device/cloud'
 import { Route as ApiDeviceLicenseRouteImport } from './routes/api/device/license'
@@ -294,6 +295,12 @@ const SiteToolsImageConverterRoute = SiteToolsImageConverterRouteImport.update({
   path: '/tools/image-converter',
   getParentRoute: () => SiteRoute,
 } as any)
+const SiteToolsVideoFileSizeCalculatorRoute =
+  SiteToolsVideoFileSizeCalculatorRouteImport.update({
+    id: '/tools/video-file-size-calculator',
+    path: '/tools/video-file-size-calculator',
+    getParentRoute: () => SiteRoute,
+  } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -389,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/guides/svg-to-png-mac': typeof SiteGuidesSvgToPngMacRoute
   '/guides/webp-to-png-jpg': typeof SiteGuidesWebpToPngJpgRoute
   '/tools/image-converter': typeof SiteToolsImageConverterRoute
+  '/tools/video-file-size-calculator': typeof SiteToolsVideoFileSizeCalculatorRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/device/cloud': typeof ApiDeviceCloudRoute
   '/api/device/license': typeof ApiDeviceLicenseRoute
@@ -443,6 +451,7 @@ export interface FileRoutesByTo {
   '/guides/svg-to-png-mac': typeof SiteGuidesSvgToPngMacRoute
   '/guides/webp-to-png-jpg': typeof SiteGuidesWebpToPngJpgRoute
   '/tools/image-converter': typeof SiteToolsImageConverterRoute
+  '/tools/video-file-size-calculator': typeof SiteToolsVideoFileSizeCalculatorRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/device/cloud': typeof ApiDeviceCloudRoute
   '/api/device/license': typeof ApiDeviceLicenseRoute
@@ -501,6 +510,7 @@ export interface FileRoutesById {
   '/_site/guides/svg-to-png-mac': typeof SiteGuidesSvgToPngMacRoute
   '/_site/guides/webp-to-png-jpg': typeof SiteGuidesWebpToPngJpgRoute
   '/_site/tools/image-converter': typeof SiteToolsImageConverterRoute
+  '/_site/tools/video-file-size-calculator': typeof SiteToolsVideoFileSizeCalculatorRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/device/cloud': typeof ApiDeviceCloudRoute
   '/api/device/license': typeof ApiDeviceLicenseRoute
@@ -557,6 +567,7 @@ export interface FileRouteTypes {
     | '/guides/svg-to-png-mac'
     | '/guides/webp-to-png-jpg'
     | '/tools/image-converter'
+    | '/tools/video-file-size-calculator'
     | '/api/auth/$'
     | '/api/device/cloud'
     | '/api/device/license'
@@ -611,6 +622,7 @@ export interface FileRouteTypes {
     | '/guides/svg-to-png-mac'
     | '/guides/webp-to-png-jpg'
     | '/tools/image-converter'
+    | '/tools/video-file-size-calculator'
     | '/api/auth/$'
     | '/api/device/cloud'
     | '/api/device/license'
@@ -668,6 +680,7 @@ export interface FileRouteTypes {
     | '/_site/guides/svg-to-png-mac'
     | '/_site/guides/webp-to-png-jpg'
     | '/_site/tools/image-converter'
+    | '/_site/tools/video-file-size-calculator'
     | '/api/auth/$'
     | '/api/device/cloud'
     | '/api/device/license'
@@ -1021,6 +1034,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteToolsImageConverterRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/tools/video-file-size-calculator': {
+      id: '/_site/tools/video-file-size-calculator'
+      path: '/tools/video-file-size-calculator'
+      fullPath: '/tools/video-file-size-calculator'
+      preLoaderRoute: typeof SiteToolsVideoFileSizeCalculatorRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -1162,6 +1182,7 @@ interface SiteRouteChildren {
   SiteGuidesSvgToPngMacRoute: typeof SiteGuidesSvgToPngMacRoute
   SiteGuidesWebpToPngJpgRoute: typeof SiteGuidesWebpToPngJpgRoute
   SiteToolsImageConverterRoute: typeof SiteToolsImageConverterRoute
+  SiteToolsVideoFileSizeCalculatorRoute: typeof SiteToolsVideoFileSizeCalculatorRoute
   SiteGuidesIndexRoute: typeof SiteGuidesIndexRoute
 }
 
@@ -1187,6 +1208,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteGuidesSvgToPngMacRoute: SiteGuidesSvgToPngMacRoute,
   SiteGuidesWebpToPngJpgRoute: SiteGuidesWebpToPngJpgRoute,
   SiteToolsImageConverterRoute: SiteToolsImageConverterRoute,
+  SiteToolsVideoFileSizeCalculatorRoute: SiteToolsVideoFileSizeCalculatorRoute,
   SiteGuidesIndexRoute: SiteGuidesIndexRoute,
 }
 

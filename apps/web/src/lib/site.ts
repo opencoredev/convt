@@ -60,6 +60,8 @@ export const routes = {
   permuteAlternative: "/permute-alternative",
   /** The free in-browser image converter. */
   imageConverter: "/tools/image-converter",
+  /** The free in-browser video file size and bitrate calculator. */
+  videoSizeCalculator: "/tools/video-file-size-calculator",
   pricing: "/#pricing",
   changelog: "/changelog",
   apiDocs: "/docs/api",
@@ -119,10 +121,11 @@ export const sitemapPages = [
   { path: routes.brand, lastmod: "2026-10-23" },
   { path: routes.macFileConverter, lastmod: "2026-12-07", listsGuides: "cards" },
   { path: routes.commandLineConverter, lastmod: "2026-11-27", listsGuides: "cards" },
-  { path: routes.handbrakeAlternative, lastmod: "2026-12-07" },
+  { path: routes.handbrakeAlternative, lastmod: "2026-12-08" },
   { path: routes.cloudconvertAlternative, lastmod: "2026-12-04" },
   { path: routes.permuteAlternative, lastmod: "2026-12-07" },
-  { path: routes.imageConverter, lastmod: "2026-12-02" },
+  { path: routes.imageConverter, lastmod: "2026-12-08" },
+  { path: routes.videoSizeCalculator, lastmod: "2026-12-08" },
   { path: routes.api, lastmod: "2026-11-23" },
   { path: routes.privacy, lastmod: "2026-10-27" },
   { path: routes.terms, lastmod: "2026-10-30" },
@@ -136,7 +139,7 @@ export const sitemapPages = [
  * The day /guides itself last changed beyond its guide cards (its intro and the Comparisons
  * list). The sitemap dates /guides from the later of this and the newest guide listing.
  */
-export const guidesIndexLastmod: IsoDate = "2026-12-07";
+export const guidesIndexLastmod: IsoDate = "2026-12-08";
 
 /** The docs Worker's own sitemap, referenced from robots.txt. */
 export const DOCS_SITEMAP_URL = `${SITE_ORIGIN}/docs/sitemap.xml`;

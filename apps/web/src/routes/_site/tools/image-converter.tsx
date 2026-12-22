@@ -153,7 +153,9 @@ Photos/2026/b.png -> webp/2026/b.webp
               <p>
                 convt costs ${prices.desktop} once for the app and the command. The{" "}
                 <TextLink href={routes.cloudconvertAlternative}>CloudConvert alternatives</TextLink>{" "}
-                page compares it with browser and online converters.
+                page compares it with browser and online converters. Planning a video export? Use
+                the{" "}
+                <TextLink href={routes.videoSizeCalculator}>video file size calculator</TextLink>.
               </p>
             </Prose>
             <div>
